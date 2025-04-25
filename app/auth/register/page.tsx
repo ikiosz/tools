@@ -9,7 +9,6 @@ export default function RegisterPage() {
       <div className="container mx-auto px-4 py-16">
         <RegisterForm />
       </div>
-      <Footer />
     </main>
   )
 }

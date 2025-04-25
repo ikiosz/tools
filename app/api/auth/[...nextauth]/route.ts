@@ -2,10 +2,34 @@ import NextAuth from "next-auth"
 import GoogleProvider from "next-auth/providers/google"
 import DiscordProvider from "next-auth/providers/discord"
 
-// Obtenha a URL base do site
-const baseUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : process.env.NEXTAUTH_URL || "http://localhost:3000"
+// Função para determinar a URL base correta
+const getBaseUrl = () => {
+  // Vercel URL
+  if (process.env.VERCEL_URL) {
+    console.log(`[Auth Debug] Using VERCEL_URL: https://${process.env.VERCEL_URL}`)
+    return `https://${process.env.VERCEL_URL}`
+  }
+
+  // URL explícita configurada
+  if (process.env.NEXTAUTH_URL) {
+    console.log(`[Auth Debug] Using NEXTAUTH_URL: ${process.env.NEXTAUTH_URL}`)
+    return process.env.NEXTAUTH_URL
+  }
+
+  // Fallback para localhost em desenvolvimento
+  console.log("[Auth Debug] No URL found, using localhost:3000")
+  return "http://localhost:3000"
+}
+
+const baseUrl = getBaseUrl()
+
+console.log(`[Auth Debug] NextAuth initializing with base URL: ${baseUrl}`)
+console.log(
+  `[Auth Debug] Discord Provider config: ID exists: ${!!process.env.DISCORD_CLIENT_ID}, Secret exists: ${!!process.env.DISCORD_CLIENT_SECRET}`,
+)
+console.log(
+  `[Auth Debug] Google Provider config: ID exists: ${!!process.env.GOOGLE_CLIENT_ID}, Secret exists: ${!!process.env.GOOGLE_CLIENT_SECRET}`,
+)
 
 const handler = NextAuth({
   providers: [
@@ -23,11 +47,25 @@ const handler = NextAuth({
       },
     }),
   ],
+  debug: true, // Ativa logs detalhados do NextAuth
+  logger: {
+    error(code, metadata) {
+      console.error(`[NextAuth] [Error] ${code}`, metadata)
+    },
+    warn(code) {
+      console.warn(`[NextAuth] [Warning] ${code}`)
+    },
+    debug(code, metadata) {
+      console.log(`[NextAuth] [Debug] ${code}`, metadata)
+    },
+  },
   session: {
     strategy: "jwt",
   },
   callbacks: {
     async jwt({ token, account, profile }) {
+      console.log("[Auth Debug] JWT Callback", { tokenExists: !!token, accountExists: !!account })
+
       // Persist the OAuth access_token and user info to the token
       if (account) {
         token.accessToken = account.access_token
@@ -36,6 +74,8 @@ const handler = NextAuth({
       return token
     },
     async session({ session, token }) {
+      console.log("[Auth Debug] Session Callback", { sessionExists: !!session, tokenExists: !!token })
+
       // Send properties to the client
       if (session.user) {
         session.user.provider = token.provider as string
