@@ -25,7 +25,7 @@ export function DatabaseTools() {
   const tools: Tool[] = [
     {
       id: "mob-db",
-      title: "mob_db",
+      title: "Criador de Mob DB",
       description: "Criar um novo mob com atributos e especificações personalizadas",
       icon: <Package className="h-8 w-8 text-orange-500" />,
       status: "available",
@@ -33,7 +33,7 @@ export function DatabaseTools() {
     },
     {
       id: "item-db",
-      title: "item_db",
+      title: "Criador de Item DB",
       description: "Criar novos itens para seu servidor",
       icon: <Gift className="h-8 w-8 text-pink-500" />,
       status: "available",

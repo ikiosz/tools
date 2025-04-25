@@ -28,7 +28,7 @@ export function DatabaseTools() {
   const tools: Tool[] = [
     {
       id: "mob-db",
-      title: "mob_db",
+      title: "Criador de Mob DB",
       description: "Criar um novo mob com atributos e especificações personalizadas",
       icon: <Package className="h-8 w-8 text-orange-500" />,
       status: "available",
@@ -36,7 +36,7 @@ export function DatabaseTools() {
     },
     {
       id: "item-db",
-      title: "item_db",
+      title: "Criador de Item DB",
       description: "Criar novos itens para seu servidor",
       icon: <Gift className="h-8 w-8 text-pink-500" />,
       status: "available",
@@ -44,7 +44,7 @@ export function DatabaseTools() {
     },
     {
       id: "mob-db-translator",
-      title: "Tradutor mob_db",
+      title: "Tradutor Mob DB",
       description: "Traduzir nomes de monstros em arquivos mob_db.yml",
       icon: <Globe className="h-8 w-8 text-blue-500" />,
       status: "available",
@@ -52,7 +52,7 @@ export function DatabaseTools() {
     },
     {
       id: "item-db-translator",
-      title: "Tradutor item_db",
+      title: "Tradutor Item DB",
       description: "Traduzir nomes de itens em arquivos item_db.yml",
       icon: <Languages className="h-8 w-8 text-green-500" />,
       status: "available",
