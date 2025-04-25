@@ -13,7 +13,7 @@ export default function AuthDebug() {
   useEffect(() => {
     async function fetchEnvInfo() {
       try {
-        const res = await fetch("/api/auth/debug")
+        const res = await fetch("/api/auth/debug-info") // Caminho atualizado
         const data = await res.json()
         setEnvInfo(data)
       } catch (error) {
@@ -82,6 +82,9 @@ export default function AuthDebug() {
                 </div>
                 <div>
                   <strong>NEXTAUTH_URL configurado:</strong> {envInfo.nextAuthUrlConfigured ? "Sim" : "Não"}
+                </div>
+                <div>
+                  <strong>VERCEL_URL configurado:</strong> {envInfo.vercelUrlConfigured ? "Sim" : "Não"}
                 </div>
               </div>
             ) : (

@@ -8,7 +8,17 @@ export function middleware(request: NextRequest) {
   // Check if it's an auth-related request
   if (request.nextUrl.pathname.startsWith("/api/auth")) {
     console.log(`[Auth Debug] Auth request detected: ${request.nextUrl.pathname}`)
-    console.log(`[Auth Debug] Query params: ${JSON.stringify(Object.fromEntries(request.nextUrl.searchParams))}`)
+
+    // Evitar logging de parâmetros sensíveis
+    const params = new URLSearchParams(request.nextUrl.search)
+    if (params.has("code")) {
+      params.set("code", "[REDACTED]")
+    }
+    if (params.has("token")) {
+      params.set("token", "[REDACTED]")
+    }
+
+    console.log(`[Auth Debug] Query params: ${params.toString()}`)
   }
 
   return NextResponse.next()
