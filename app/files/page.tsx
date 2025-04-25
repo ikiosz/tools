@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast"
 
 // Tipo para os arquivos
 type UploadedFile = {
-  id: string | number
+  id: string
   name: string
   description: string
   access: "free" | "apoiador"
@@ -32,48 +32,40 @@ export default function FilesPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [activeTab, setActiveTab] = useState("all")
+
+  // Dados simulados de arquivos
   const [files, setFiles] = useState<UploadedFile[]>([])
 
   useEffect(() => {
     // Verificar se o usuário está logado
     const userJson = localStorage.getItem("user")
-    const token = localStorage.getItem("token")
 
-    if (userJson) {
-      setUser(JSON.parse(userJson))
+    if (!userJson) {
+      router.push("/auth/login")
+      return
     }
 
-    // Buscar arquivos do banco de dados
+    setUser(JSON.parse(userJson))
+
+    // Carregar arquivos do localStorage
+    // const savedFiles = localStorage.getItem("user_files")
+    // if (savedFiles) {
+    //   setFiles(JSON.parse(savedFiles))
+    // }
+
     const fetchFiles = async () => {
       try {
-        let url = "/api/files"
-        if (activeTab !== "all") {
-          url += `?access=${activeTab}`
-        }
-
-        const response = await fetch(url, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        })
-
+        const response = await fetch("/api/files/get-files")
         if (!response.ok) {
-          throw new Error("Falha ao buscar arquivos")
+          throw new Error(`HTTP error! status: ${response.status}`)
         }
-
         const data = await response.json()
-        if (data.success) {
-          setFiles(data.files)
-        } else {
-          toast({
-            title: "Erro",
-            description: data.message || "Erro ao carregar arquivos",
-            variant: "destructive",
-          })
-        }
+        setFiles(data)
       } catch (error) {
-        console.error("Erro ao buscar arquivos:", error)
+        console.error("Failed to fetch files:", error)
         toast({
-          title: "Erro",
-          description: "Não foi possível carregar os arquivos",
+          title: "Erro ao carregar arquivos",
+          description: "Ocorreu um erro ao carregar os arquivos. Por favor, tente novamente mais tarde.",
           variant: "destructive",
         })
       } finally {
@@ -82,17 +74,24 @@ export default function FilesPage() {
     }
 
     fetchFiles()
-  }, [activeTab, toast])
+  }, [router, toast])
 
-  // Filtrar arquivos com base na pesquisa
+  // Filtrar arquivos com base na pesquisa e na aba ativa
   const filteredFiles = files.filter((file) => {
-    return (
+    // Filtrar por termo de pesquisa
+    const matchesSearch =
       file.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       file.description.toLowerCase().includes(searchTerm.toLowerCase())
-    )
+
+    // Filtrar por tipo de arquivo (aba)
+    if (activeTab === "all") return matchesSearch
+    if (activeTab === "free") return matchesSearch && file.access === "free"
+    if (activeTab === "apoiador") return matchesSearch && file.access === "apoiador"
+
+    return matchesSearch
   })
 
-  const handleDownload = async (file: UploadedFile) => {
+  const handleDownload = (file: UploadedFile) => {
     // Verificar se o usuário pode baixar o arquivo
     if (file.access === "apoiador" && (!user || !user.isPremium)) {
       toast({
@@ -103,30 +102,24 @@ export default function FilesPage() {
       return
     }
 
-    try {
-      // Registrar o download na API
-      const token = localStorage.getItem("token")
-      if (token) {
-        await fetch("/api/files/download", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ fileId: file.id }),
-        })
+    // Atualizar contador de downloads
+    const updatedFiles = files.map((f) => {
+      if (f.id === file.id) {
+        return { ...f, downloads: f.downloads + 1 }
       }
+      return f
+    })
 
-      // Iniciar download
-      window.open(file.url, "_blank")
+    setFiles(updatedFiles)
+    localStorage.setItem("user_files", JSON.stringify(updatedFiles))
 
-      toast({
-        title: "Download iniciado",
-        description: `O arquivo "${file.name}" está sendo baixado.`,
-      })
-    } catch (error) {
-      console.error("Erro ao registrar download:", error)
-    }
+    // Simular download
+    window.open(file.url, "_blank")
+
+    toast({
+      title: "Download iniciado",
+      description: `O arquivo "${file.name}" está sendo baixado.`,
+    })
   }
 
   if (isLoading) {
@@ -136,6 +129,7 @@ export default function FilesPage() {
         <div className="container mx-auto px-4 py-16 flex justify-center items-center">
           <div className="w-8 h-8 border-4 border-t-blue-500 border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
         </div>
+        <Footer />
       </main>
     )
   }
@@ -278,6 +272,7 @@ export default function FilesPage() {
           </Card>
         )}
       </div>
+      <Footer />
     </main>
   )
 }
