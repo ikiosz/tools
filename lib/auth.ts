@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server"
 
 const secret = process.env.JWT_SECRET
 
-export async function verifyToken(request: NextRequest): Promise<{ success: boolean; user?: any; message?: string }> {
+export async function verifyAuth(request: NextRequest): Promise<{ success: boolean; user?: any; message?: string }> {
   try {
     const authHeader = request.headers.get("authorization")
 
