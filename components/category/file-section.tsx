@@ -17,9 +17,10 @@ type UploadedFile = {
   description: string
   access: "free" | "apoiador"
   url: string
-  imageUrl?: string
+  image_url?: string
   type: "file" | "image"
-  uploadDate: string
+  created_at?: string
+  upload_date?: string
   downloads: number
 }
 
@@ -176,9 +177,9 @@ export function FileSection() {
               filteredFiles.map((file) => (
                 <Card key={file.id} className="overflow-hidden">
                   <div className="aspect-video relative bg-slate-800 flex items-center justify-center">
-                    {file.imageUrl ? (
+                    {file.image_url ? (
                       <img
-                        src={file.imageUrl || "/placeholder.svg"}
+                        src={file.image_url || "/placeholder.svg"}
                         alt={file.name}
                         className="w-full h-full object-cover"
                       />
@@ -215,7 +216,7 @@ export function FileSection() {
                   </CardHeader>
                   <CardContent className="p-2 pt-0">
                     <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>Enviado em: {file.uploadDate}</span>
+                      <span>Enviado em: {file.created_at || file.upload_date}</span>
                       <span
                         className={downloadingFiles.includes(file.id.toString()) ? "text-blue-500 font-medium" : ""}
                       >

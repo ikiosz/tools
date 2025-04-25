@@ -5,7 +5,6 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Navbar } from "@/components/navbar"
-import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -60,12 +59,15 @@ export default function AdminDashboardPage() {
   const [fileDescription, setFileDescription] = useState("")
   const [fileSearchTerm, setFileSearchTerm] = useState("")
 
-  useEffect(() => {
-    const savedFiles = localStorage.getItem("user_files")
-    if (savedFiles) {
-      setUploadedFiles(JSON.parse(savedFiles))
-    }
-  }, [])
+  // Adicionar estado para estatísticas
+  const [statistics, setStatistics] = useState({
+    totalUsers: 0,
+    totalSupporters: 0,
+    totalFiles: 0,
+    totalDownloads: 0,
+    dailyVisits: 0,
+    totalVisits: 0,
+  })
 
   useEffect(() => {
     // Verificar se o usuário está logado e é admin
@@ -93,7 +95,65 @@ export default function AdminDashboardPage() {
 
     // Carregar usuários do banco de dados
     fetchUsers()
+
+    // Carregar arquivos do banco de dados
+    fetchFiles()
+
+    // Carregar estatísticas
+    fetchStatistics()
   }, [router, toast])
+
+  // Atualizar a função fetchStatistics para armazenar os dados no estado
+  const fetchStatistics = async () => {
+    try {
+      const response = await fetch("/api/statistics")
+      if (!response.ok) {
+        throw new Error(`Erro ao buscar estatísticas: ${response.status}`)
+      }
+      const data = await response.json()
+      setStatistics(data)
+    } catch (error) {
+      console.error("Erro ao buscar estatísticas:", error)
+      toast({
+        title: "Erro",
+        description: "Não foi possível carregar as estatísticas.",
+        variant: "destructive",
+      })
+    }
+  }
+
+  // Adicionar função para buscar arquivos
+  const fetchFiles = async () => {
+    try {
+      const response = await fetch("/api/files")
+      if (!response.ok) {
+        throw new Error(`Erro ao buscar arquivos: ${response.status}`)
+      }
+      const data = await response.json()
+      if (data.success && Array.isArray(data.files)) {
+        setUploadedFiles(
+          data.files.map((file: any) => ({
+            id: file.id,
+            name: file.name,
+            description: file.description,
+            access: file.access,
+            url: file.url,
+            imageUrl: file.image_url,
+            type: file.type,
+            uploadDate: new Date(file.upload_date).toLocaleDateString(),
+            downloads: file.downloads,
+          })),
+        )
+      }
+    } catch (error) {
+      console.error("Erro ao buscar arquivos:", error)
+      toast({
+        title: "Erro",
+        description: "Não foi possível carregar a lista de arquivos.",
+        variant: "destructive",
+      })
+    }
+  }
 
   const fetchUsers = async () => {
     setIsLoadingUsers(true)
@@ -213,54 +273,77 @@ export default function AdminDashboardPage() {
       return
     }
 
-    // Simular upload
-    const fileUrl = URL.createObjectURL(selectedFile)
-    let imageUrl = "/document-stack.png"
+    // Criar FormData para enviar o arquivo
+    const formData = new FormData()
+    formData.append("file", selectedFile)
+    formData.append("description", fileDescription)
+    formData.append("access", fileAccess)
 
-    // Se uma imagem foi selecionada, use-a como thumbnail
     if (selectedImage) {
-      imageUrl = URL.createObjectURL(selectedImage)
+      formData.append("image", selectedImage)
     }
 
-    const newFile: UploadedFile = {
-      id: `file_${Date.now()}`,
-      name: selectedFile.name,
-      description: fileDescription,
-      access: fileAccess,
-      url: fileUrl,
-      imageUrl: imageUrl,
-      type: selectedFile.type.includes("image") ? "image" : "file",
-      uploadDate: new Date().toLocaleDateString(),
-      downloads: 0,
+    try {
+      // Enviar o arquivo para a API
+      const response = await fetch("/api/files", {
+        method: "POST",
+        body: formData,
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || `Erro ao enviar arquivo: ${response.status}`)
+      }
+
+      const data = await response.json()
+
+      // Atualizar a lista de arquivos
+      fetchFiles()
+
+      setSelectedFile(null)
+      setSelectedImage(null)
+      setFileDescription("")
+
+      toast({
+        title: "Arquivo enviado",
+        description: `O arquivo "${selectedFile.name}" foi enviado com sucesso.`,
+      })
+    } catch (error) {
+      console.error("Erro ao enviar arquivo:", error)
+      toast({
+        title: "Erro",
+        description: `Não foi possível enviar o arquivo: ${error instanceof Error ? error.message : "Erro desconhecido"}`,
+        variant: "destructive",
+      })
     }
-
-    const updatedFiles = [...uploadedFiles, newFile]
-    setUploadedFiles(updatedFiles)
-
-    // Salvar no localStorage
-    localStorage.setItem("user_files", JSON.stringify(updatedFiles))
-
-    setSelectedFile(null)
-    setSelectedImage(null)
-    setFileDescription("")
-
-    toast({
-      title: "Arquivo enviado",
-      description: `O arquivo "${selectedFile.name}" foi enviado com sucesso.`,
-    })
   }
 
-  const handleDeleteFile = (fileId: string) => {
-    const updatedFiles = uploadedFiles.filter((file) => file.id !== fileId)
-    setUploadedFiles(updatedFiles)
+  const handleDeleteFile = async (fileId: string) => {
+    try {
+      const response = await fetch(`/api/files/${fileId}`, {
+        method: "DELETE",
+      })
 
-    // Atualizar localStorage
-    localStorage.setItem("user_files", JSON.stringify(updatedFiles))
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || `Erro ao excluir arquivo: ${response.status}`)
+      }
 
-    toast({
-      title: "Arquivo removido",
-      description: "O arquivo foi removido com sucesso.",
-    })
+      // Atualizar a lista de arquivos
+      fetchFiles()
+
+      toast({
+        title: "Arquivo removido",
+        description: "O arquivo foi removido com sucesso.",
+      })
+    } catch (error) {
+      console.error("Erro ao excluir arquivo:", error)
+      toast({
+        title: "Erro",
+        description: `Não foi possível excluir o arquivo: ${error instanceof Error ? error.message : "Erro desconhecido"}`,
+        variant: "destructive",
+      })
+    }
   }
 
   if (isLoading) {
@@ -298,6 +381,8 @@ export default function AdminDashboardPage() {
               </CardHeader>
               <CardContent>
                 <CardDescription>Gerencie os usuários do sistema.</CardDescription>
+                <div className="text-2xl font-bold">{statistics.totalUsers}</div>
+                <p className="text-xs text-muted-foreground">Total de usuários</p>
               </CardContent>
             </Card>
           </Link>
@@ -310,7 +395,7 @@ export default function AdminDashboardPage() {
             </CardHeader>
             <CardContent>
               <CardDescription>Gerencie os usuários com status de apoiador.</CardDescription>
-              <div className="text-2xl font-bold">{users.filter((user) => user.isPremium).length}</div>
+              <div className="text-2xl font-bold">{statistics.totalSupporters}</div>
               <p className="text-xs text-muted-foreground">Total de apoiadores</p>
             </CardContent>
           </Card>
@@ -323,7 +408,7 @@ export default function AdminDashboardPage() {
             </CardHeader>
             <CardContent>
               <CardDescription>Número de visitantes diários.</CardDescription>
-              <div className="text-2xl font-bold">{100}</div>
+              <div className="text-2xl font-bold">{statistics.dailyVisits}</div>
               <p className="text-xs text-muted-foreground">Visitantes diários</p>
             </CardContent>
           </Card>
@@ -331,13 +416,13 @@ export default function AdminDashboardPage() {
           <Card className="bg-slate-900/60 border-slate-800 hover:border-slate-700 transition-colors cursor-pointer h-full">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Download className="h-5 w-5 text-red-500" /> Visitantes
+                <Download className="h-5 w-5 text-red-500" /> Downloads
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <CardDescription>Número de visitantes diários.</CardDescription>
-              <div className="text-2xl font-bold">{100}</div>
-              <p className="text-xs text-muted-foreground">Visitantes diários</p>
+              <CardDescription>Total de downloads de arquivos.</CardDescription>
+              <div className="text-2xl font-bold">{statistics.totalDownloads}</div>
+              <p className="text-xs text-muted-foreground">Downloads totais</p>
             </CardContent>
           </Card>
         </div>
