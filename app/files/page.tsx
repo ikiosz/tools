@@ -25,7 +25,7 @@ type UploadedFile = {
   downloads: number
 }
 
-export default function FilesPage() {
+function FilesPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [user, setUser] = useState<any>(null)
@@ -275,4 +275,8 @@ export default function FilesPage() {
       <Footer />
     </main>
   )
+}
+
+export default function Files() {
+  return <FilesPage />
 }
