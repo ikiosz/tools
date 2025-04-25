@@ -2,6 +2,11 @@ import NextAuth from "next-auth"
 import GoogleProvider from "next-auth/providers/google"
 import DiscordProvider from "next-auth/providers/discord"
 
+// Obtenha a URL base do site
+const baseUrl = process.env.VERCEL_URL
+  ? `https://${process.env.VERCEL_URL}`
+  : process.env.NEXTAUTH_URL || "http://localhost:3000"
+
 const handler = NextAuth({
   providers: [
     GoogleProvider({
