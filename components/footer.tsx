@@ -42,7 +42,7 @@ export function Footer() {
     <footer className="w-full border-t border-border bg-background py-6 mt-auto">
       <div className="container flex flex-col items-center justify-center gap-4 md:flex-row md:justify-between">
         <p className="text-center text-sm text-muted-foreground md:text-left">
-          &copy; {new Date().getFullYear()} Tools Help rAthena. Todos os direitos reservados. Criado por AlfheiM/TK.
+          &copy; {new Date().getFullYear()} Tools Help rAthena. Todos os direitos reservados. Criado por AlfheiM/TKPorreta.
         </p>
         {error && <div className="text-center text-sm text-red-500">{error}</div>}
         <div className="flex gap-4 items-center">
