@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Loader2, UserPlus } from "lucide-react"
+import { Loader2, UserPlus, ChromeIcon as Google } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { signIn } from "next-auth/react"
 
 export function RegisterForm() {
   const router = useRouter()
@@ -71,6 +72,30 @@ export function RegisterForm() {
     }
   }
 
+  const handleGoogleSignIn = async () => {
+    try {
+      await signIn("google", { callbackUrl: "/" })
+    } catch (error) {
+      toast({
+        title: "Erro na autenticação",
+        description: "Ocorreu um erro ao tentar registrar com o Google.",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleDiscordSignIn = async () => {
+    try {
+      await signIn("discord", { callbackUrl: "/" })
+    } catch (error) {
+      toast({
+        title: "Erro na autenticação",
+        description: "Ocorreu um erro ao tentar registrar com o Discord.",
+        variant: "destructive",
+      })
+    }
+  }
+
   return (
     <Card className="w-full max-w-md mx-auto">
       <CardHeader>
@@ -128,6 +153,40 @@ export function RegisterForm() {
             )}
           </Button>
         </form>
+
+        <div className="mt-6">
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-gray-300" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-gray-500">Ou continue com</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          <Button className="w-full" variant="outline" onClick={handleGoogleSignIn}>
+            <Google className="mr-2 h-4 w-4" /> Registrar com o Google
+          </Button>
+
+          <Button
+            className="w-full"
+            variant="outline"
+            onClick={handleDiscordSignIn}
+            style={{ backgroundColor: "#5865F2", color: "white" }}
+          >
+            <svg
+              className="mr-2 h-4 w-4"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 127.14 96.36"
+              fill="currentColor"
+            >
+              <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z" />
+            </svg>
+            Registrar com o Discord
+          </Button>
+        </div>
       </CardContent>
       <CardFooter className="text-center">
         <div className="w-full text-sm">
