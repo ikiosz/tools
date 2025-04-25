@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useRouter } from "@/next/navigation"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -31,6 +31,7 @@ export function FileSection() {
   const [searchTerm, setSearchTerm] = useState("")
   const [activeTab, setActiveTab] = useState("all")
   const [files, setFiles] = useState<UploadedFile[]>([])
+  const [downloadingFiles, setDownloadingFiles] = useState<string[]>([])
 
   useEffect(() => {
     // Verificar se o usuário está logado
@@ -39,46 +40,45 @@ export function FileSection() {
       setUser(JSON.parse(userJson))
     }
 
-    // Buscar arquivos do banco de dados
-    const fetchFiles = async () => {
-      setIsLoading(true)
-      try {
-        let url = "/api/files"
-        if (activeTab !== "all") {
-          url += `?access=${activeTab}`
-        }
+    // Carregar arquivos
+    fetchFiles()
+  }, [activeTab])
 
-        const response = await fetch(url)
+  const fetchFiles = async () => {
+    setIsLoading(true)
+    try {
+      // Construir parâmetros de consulta com base na aba ativa
+      const queryParams = new URLSearchParams()
 
-        if (!response.ok) {
-          throw new Error("Falha ao buscar arquivos")
-        }
+      if (activeTab === "free") {
+        queryParams.append("access", "free")
+      } else if (activeTab === "apoiador") {
+        queryParams.append("access", "apoiador")
+      }
 
-        const data = await response.json()
-        if (data.success) {
-          setFiles(data.files)
-        } else {
-          toast({
-            title: "Erro ao carregar arquivos",
-            description: data.message || "Não foi possível carregar os arquivos.",
-            variant: "destructive",
-          })
-        }
-      } catch (error) {
-        console.error("Erro ao buscar arquivos:", error)
+      const response = await fetch(`/api/files?${queryParams.toString()}`)
+      const data = await response.json()
+
+      if (data.success) {
+        setFiles(data.files)
+      } else {
         toast({
           title: "Erro ao carregar arquivos",
-          description: "Ocorreu um erro ao tentar carregar os arquivos.",
+          description: data.message || "Não foi possível carregar os arquivos.",
           variant: "destructive",
         })
-      } finally {
-        setIsLoading(false)
       }
+    } catch (error) {
+      console.error("Erro ao buscar arquivos:", error)
+      toast({
+        title: "Erro ao carregar arquivos",
+        description: "Ocorreu um erro ao tentar carregar os arquivos.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
     }
-
-    setIsLoading(true)
-    fetchFiles()
-  }, [activeTab, toast])
+  }
 
   // Filtrar arquivos com base na pesquisa
   const filteredFiles = files.filter((file) => {
@@ -106,21 +106,23 @@ export function FileSection() {
       return
     }
 
+    // Marcar arquivo como sendo baixado (para mostrar estado de carregamento)
+    setDownloadingFiles((prev) => [...prev, file.id.toString()])
+
     try {
       // Registrar o download na API
-      const token = localStorage.getItem("token")
-      if (token) {
-        await fetch("/api/files/download", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ fileId: file.id }),
-        })
-      }
+      await fetch("/api/files/download", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ fileId: file.id }),
+      })
 
-      // Simular download
+      // Atualizar o contador de downloads na interface
+      setFiles((prevFiles) => prevFiles.map((f) => (f.id === file.id ? { ...f, downloads: f.downloads + 1 } : f)))
+
+      // Iniciar o download
       window.open(file.url, "_blank")
 
       toast({
@@ -129,6 +131,14 @@ export function FileSection() {
       })
     } catch (error) {
       console.error("Erro ao registrar download:", error)
+      toast({
+        title: "Erro ao iniciar download",
+        description: "Ocorreu um erro ao tentar iniciar o download.",
+        variant: "destructive",
+      })
+    } finally {
+      // Remover arquivo da lista de downloads em andamento
+      setDownloadingFiles((prev) => prev.filter((id) => id !== file.id.toString()))
     }
   }
 
@@ -206,7 +216,11 @@ export function FileSection() {
                   <CardContent className="p-2 pt-0">
                     <div className="flex justify-between text-xs text-muted-foreground">
                       <span>Enviado em: {file.uploadDate}</span>
-                      <span>{file.downloads} downloads</span>
+                      <span
+                        className={downloadingFiles.includes(file.id.toString()) ? "text-blue-500 font-medium" : ""}
+                      >
+                        {file.downloads} downloads
+                      </span>
                     </div>
                   </CardContent>
                   <CardFooter className="p-2 pt-0">
@@ -215,9 +229,17 @@ export function FileSection() {
                       className="w-full"
                       size="sm"
                       variant={file.access === "apoiador" && (!user || !user.isPremium) ? "outline" : "default"}
-                      disabled={file.access === "apoiador" && (!user || !user.isPremium)}
+                      disabled={
+                        (file.access === "apoiador" && (!user || !user.isPremium)) ||
+                        downloadingFiles.includes(file.id.toString())
+                      }
                     >
-                      {file.access === "apoiador" && (!user || !user.isPremium) ? (
+                      {downloadingFiles.includes(file.id.toString()) ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-t-white border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin mr-2"></div>
+                          Baixando...
+                        </>
+                      ) : file.access === "apoiador" && (!user || !user.isPremium) ? (
                         <>
                           <Lock className="h-4 w-4 mr-2" /> Conteúdo para Apoiadores
                         </>
