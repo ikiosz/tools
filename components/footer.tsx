@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { DiscIcon } from "lucide-react"
+import Image from "next/image"
 import { useEffect, useState } from "react"
 
 export function Footer() {
@@ -39,18 +39,22 @@ export function Footer() {
   }, [])
 
   return (
-    <footer className="w-full border-t border-border bg-background py-6 mt-auto">
-      <div className="container flex flex-col items-center justify-center gap-4 md:flex-row md:justify-between">
-        <p className="text-center text-sm text-muted-foreground md:text-left">
-          &copy; {new Date().getFullYear()} Tools Help rAthena. Todos os direitos reservados. Criado por AlfheiM/TKPorreta.
-        </p>
-        {error && <div className="text-center text-sm text-red-500">{error}</div>}
-        <div className="flex gap-4 items-center">
+    <footer className="w-full border-t border-border bg-background py-4 mt-auto">
+      <div className="container mx-auto px-4 flex items-center">
+
+        <div className="flex-grow text-center text-sm text-muted-foreground">
+          Tools Help rAthena. Todos os direitos reservados. Criado por AlfheiM/TKPorreta.
+        </div>
+
+        <div className="w-24 flex-shrink-0 flex justify-end items-center">
           <Link
             href="https://discord.gg/UNKKhdqyHx"
             className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            <DiscIcon className="h-4 w-4" /> Discord
+            <Image src="/discord-logo.png" alt="Discord" width={20} height={20} className="text-[#5865F2]" />
+            <span>Discord</span>
           </Link>
         </div>
       </div>

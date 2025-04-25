@@ -48,6 +48,19 @@ export default function Home() {
 
         <CategoryTabs />
         <StatisticsDisplay />
+
+        {/* Banner de publicidade */}
+        <div className="flex justify-center my-8">
+          <Link href="https://discord.gg/UNKKhdqyHx" target="_blank" rel="noopener noreferrer">
+            <Image
+              src="/banner-ad.png"
+              alt="Sua loja aqui - Espaço para você anunciar o seu serviço"
+              width={470}
+              height={70}
+              className="rounded hover:opacity-90 transition-opacity"
+            />
+          </Link>
+        </div>
       </div>
     </main>
   )
