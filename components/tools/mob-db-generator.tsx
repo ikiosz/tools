@@ -4,12 +4,12 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent } from "@/components/ui/card"
 import { Plus, Trash, Copy, FileDown } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 type MobDrop = {
   item: string
@@ -84,6 +84,7 @@ export function MobDbGenerator() {
 
   const [mvpDrops, setMvpDrops] = useState<MvpDrop[]>([])
   const [generatedYaml, setGeneratedYaml] = useState("")
+  const [showOutput, setShowOutput] = useState(false)
 
   const addDrop = () => {
     setDrops([...drops, { item: "", rate: 1000, stealProtected: false, name: "" }])
@@ -197,6 +198,7 @@ export function MobDbGenerator() {
     }
 
     setGeneratedYaml(yaml)
+    setShowOutput(true)
 
     toast({
       title: "YAML gerado com sucesso!",
@@ -220,6 +222,58 @@ export function MobDbGenerator() {
     document.body.appendChild(element)
     element.click()
     document.body.removeChild(element)
+  }
+
+  // Voltar para o formulário
+  const closeOutput = () => {
+    setShowOutput(false)
+  }
+
+  if (showOutput) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center">
+            <div className="mr-2 p-2 rounded-full bg-orange-600/20">
+              <div className="h-8 w-8 text-orange-600">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                  <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+              </div>
+            </div>
+            <h2 className="text-xl font-bold">YAML Gerado</h2>
+          </div>
+          <Button variant="outline" onClick={closeOutput}>
+            Voltar
+          </Button>
+        </div>
+
+        <ScrollArea className="h-[400px]">
+          <div className="bg-slate-900 rounded-md p-4">
+            <pre className="text-sm text-slate-100 font-mono whitespace-pre-wrap">{generatedYaml}</pre>
+          </div>
+        </ScrollArea>
+
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={copyToClipboard} className="flex-1">
+            <Copy className="h-4 w-4 mr-2" /> Copiar
+          </Button>
+          <Button variant="outline" onClick={downloadYaml} className="flex-1">
+            <FileDown className="h-4 w-4 mr-2" /> Baixar
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -576,107 +630,134 @@ export function MobDbGenerator() {
 
       <TabsContent value="drops" className="space-y-4">
         <div className="space-y-4">
-          <h3 className="text-lg font-medium">Drops Normais</h3>
-          {drops.map((drop, index) => (
-            <Card key={index} className="bg-slate-800 border-slate-700">
-              <CardContent className="pt-6">
-                <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-4 items-center">
-                  <div className="space-y-2">
-                    <Label>Item</Label>
-                    <Input
-                      value={drop.item}
-                      onChange={(e) => updateDrop(index, "item", e.target.value)}
-                      placeholder="Ex: Jellopy"
-                    />
-                  </div>
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium">Drops Normais</h3>
+            <Button variant="outline" size="sm" onClick={addDrop}>
+              <Plus className="h-4 w-4 mr-1" /> Adicionar Drop
+            </Button>
+          </div>
 
-                  <div className="space-y-2">
-                    <Label>Taxa (1/10000)</Label>
-                    <Input
-                      type="number"
-                      value={drop.rate}
-                      onChange={(e) => updateDrop(index, "rate", Number(e.target.value))}
-                      min="1"
-                      max="10000"
-                    />
-                  </div>
+          <ScrollArea className="h-[300px] pr-4">
+            <div className="space-y-2">
+              {drops.map((drop, index) => (
+                <Card key={index} className="bg-slate-800 border-slate-700">
+                  <CardContent className="pt-4 pb-4">
+                    <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
+                      <div>
+                        <Label className="text-xs">Item</Label>
+                        <Input
+                          value={drop.item}
+                          onChange={(e) => updateDrop(index, "item", e.target.value)}
+                          placeholder="Ex: Jellopy"
+                          className="h-8 mt-1"
+                        />
+                      </div>
 
-                  <div className="space-y-2">
-                    <Label>Nome (opcional)</Label>
-                    <Input
-                      value={drop.name}
-                      onChange={(e) => updateDrop(index, "name", e.target.value)}
-                      placeholder="Nome do item"
-                    />
-                  </div>
+                      <div>
+                        <Label className="text-xs">Taxa (1/10000)</Label>
+                        <Input
+                          type="number"
+                          value={drop.rate}
+                          onChange={(e) => updateDrop(index, "rate", Number(e.target.value))}
+                          min="1"
+                          max="10000"
+                          className="h-8 mt-1"
+                        />
+                      </div>
 
-                  <div className="flex items-center space-x-2 mt-8">
-                    <input
-                      type="checkbox"
-                      id={`steal-protected-${index}`}
-                      checked={drop.stealProtected}
-                      onChange={(e) => updateDrop(index, "stealProtected", e.target.checked)}
-                      className="h-4 w-4"
-                    />
-                    <Label htmlFor={`steal-protected-${index}`}>Protegido contra roubo</Label>
-                    <Button variant="destructive" size="icon" onClick={() => removeDrop(index)}>
-                      <Trash className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                      <div>
+                        <Label className="text-xs">Nome (opcional)</Label>
+                        <Input
+                          value={drop.name}
+                          onChange={(e) => updateDrop(index, "name", e.target.value)}
+                          placeholder="Nome do item"
+                          className="h-8 mt-1"
+                        />
+                      </div>
 
-          <Button variant="outline" onClick={addDrop}>
-            <Plus className="h-4 w-4 mr-1" /> Adicionar Drop
-          </Button>
+                      <div className="flex items-center space-x-2 self-end">
+                        <div className="flex items-center">
+                          <input
+                            type="checkbox"
+                            id={`steal-protected-${index}`}
+                            checked={drop.stealProtected}
+                            onChange={(e) => updateDrop(index, "stealProtected", e.target.checked)}
+                            className="h-4 w-4"
+                          />
+                          <Label htmlFor={`steal-protected-${index}`} className="ml-1 text-xs">
+                            Protegido
+                          </Label>
+                        </div>
+                        <Button variant="destructive" size="icon" onClick={() => removeDrop(index)} className="h-8 w-8">
+                          <Trash className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
 
-          <h3 className="text-lg font-medium mt-6">Drops MVP</h3>
-          {mvpDrops.map((drop, index) => (
-            <Card key={index} className="bg-slate-800 border-slate-700">
-              <CardContent className="pt-6">
-                <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-4 items-center">
-                  <div className="space-y-2">
-                    <Label>Item</Label>
-                    <Input
-                      value={drop.item}
-                      onChange={(e) => updateMvpDrop(index, "item", e.target.value)}
-                      placeholder="Ex: Emperium"
-                    />
-                  </div>
+          <div className="flex justify-between items-center mt-6">
+            <h3 className="text-lg font-medium">Drops MVP</h3>
+            <Button variant="outline" size="sm" onClick={addMvpDrop}>
+              <Plus className="h-4 w-4 mr-1" /> Adicionar Drop MVP
+            </Button>
+          </div>
 
-                  <div className="space-y-2">
-                    <Label>Taxa (1/10000)</Label>
-                    <Input
-                      type="number"
-                      value={drop.rate}
-                      onChange={(e) => updateMvpDrop(index, "rate", Number(e.target.value))}
-                      min="1"
-                      max="10000"
-                    />
-                  </div>
+          <ScrollArea className="h-[200px] pr-4">
+            <div className="space-y-2">
+              {mvpDrops.map((drop, index) => (
+                <Card key={index} className="bg-slate-800 border-slate-700">
+                  <CardContent className="pt-4 pb-4">
+                    <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
+                      <div>
+                        <Label className="text-xs">Item</Label>
+                        <Input
+                          value={drop.item}
+                          onChange={(e) => updateMvpDrop(index, "item", e.target.value)}
+                          placeholder="Ex: Emperium"
+                          className="h-8 mt-1"
+                        />
+                      </div>
 
-                  <div className="space-y-2">
-                    <Label>Nome (opcional)</Label>
-                    <Input
-                      value={drop.name}
-                      onChange={(e) => updateMvpDrop(index, "name", e.target.value)}
-                      placeholder="Nome do item"
-                    />
-                  </div>
+                      <div>
+                        <Label className="text-xs">Taxa (1/10000)</Label>
+                        <Input
+                          type="number"
+                          value={drop.rate}
+                          onChange={(e) => updateMvpDrop(index, "rate", Number(e.target.value))}
+                          min="1"
+                          max="10000"
+                          className="h-8 mt-1"
+                        />
+                      </div>
 
-                  <Button variant="destructive" size="icon" onClick={() => removeMvpDrop(index)} className="mt-8">
-                    <Trash className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                      <div>
+                        <Label className="text-xs">Nome (opcional)</Label>
+                        <Input
+                          value={drop.name}
+                          onChange={(e) => updateMvpDrop(index, "name", e.target.value)}
+                          placeholder="Nome do item"
+                          className="h-8 mt-1"
+                        />
+                      </div>
 
-          <Button variant="outline" onClick={addMvpDrop}>
-            <Plus className="h-4 w-4 mr-1" /> Adicionar Drop MVP
-          </Button>
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => removeMvpDrop(index)}
+                        className="h-8 w-8 self-end"
+                      >
+                        <Trash className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
         </div>
       </TabsContent>
 
@@ -684,21 +765,6 @@ export function MobDbGenerator() {
         <Button onClick={generateYaml} className="w-full">
           Gerar YAML
         </Button>
-
-        {generatedYaml && (
-          <div className="space-y-4">
-            <Textarea value={generatedYaml} readOnly rows={10} className="font-mono text-sm" />
-
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={copyToClipboard} className="flex-1">
-                <Copy className="h-4 w-4 mr-2" /> Copiar
-              </Button>
-              <Button variant="outline" onClick={downloadYaml} className="flex-1">
-                <FileDown className="h-4 w-4 mr-2" /> Baixar
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
     </Tabs>
   )

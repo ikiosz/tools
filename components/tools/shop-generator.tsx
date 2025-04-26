@@ -4,12 +4,12 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent } from "@/components/ui/card"
 import { Plus, Trash, Copy, FileDown } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Switch } from "@/components/ui/switch"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 type ShopItem = {
   id: string
@@ -30,6 +30,7 @@ export function ShopGenerator() {
   ])
   const [generatedScript, setGeneratedScript] = useState("")
   const [useSimpleFormat, setUseSimpleFormat] = useState(true)
+  const [showOutput, setShowOutput] = useState(false)
 
   const addItem = () => {
     setItems([...items, { id: "", price: -1, name: "" }])
@@ -127,6 +128,7 @@ export function ShopGenerator() {
     }
 
     setGeneratedScript(script)
+    setShowOutput(true)
 
     toast({
       title: "Script gerado com sucesso!",
@@ -150,6 +152,56 @@ export function ShopGenerator() {
     document.body.appendChild(element)
     element.click()
     document.body.removeChild(element)
+  }
+
+  // Voltar para o formulário
+  const closeOutput = () => {
+    setShowOutput(false)
+  }
+
+  if (showOutput) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center">
+            <div className="mr-2 p-2 rounded-full bg-orange-600/20">
+              <div className="h-8 w-8 text-orange-600">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                </svg>
+              </div>
+            </div>
+            <h2 className="text-xl font-bold">Script Gerado</h2>
+          </div>
+          <Button variant="outline" onClick={closeOutput}>
+            Voltar
+          </Button>
+        </div>
+
+        <ScrollArea className="h-[400px]">
+          <div className="bg-slate-900 rounded-md p-4">
+            <pre className="text-sm text-slate-100 font-mono whitespace-pre-wrap">{generatedScript}</pre>
+          </div>
+        </ScrollArea>
+
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={copyToClipboard} className="flex-1">
+            <Copy className="h-4 w-4 mr-2" /> Copiar
+          </Button>
+          <Button variant="outline" onClick={downloadScript} className="flex-1">
+            <FileDown className="h-4 w-4 mr-2" /> Baixar
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -214,71 +266,64 @@ export function ShopGenerator() {
       </TabsContent>
 
       <TabsContent value="items" className="space-y-4">
-        <div className="space-y-4">
-          {items.map((item, index) => (
-            <Card key={index} className="bg-slate-800 border-slate-700">
-              <CardContent className="pt-6">
-                <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-4 items-center">
-                  <div className="space-y-2">
-                    <Label>ID do Item</Label>
-                    <Input
-                      value={item.id}
-                      onChange={(e) => updateItem(index, "id", e.target.value)}
-                      placeholder="Ex: 501"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Preço (-1 para padrão)</Label>
-                    <Input
-                      type="number"
-                      value={item.price}
-                      onChange={(e) => updateItem(index, "price", Number.parseInt(e.target.value))}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Nome (opcional)</Label>
-                    <Input
-                      value={item.name}
-                      onChange={(e) => updateItem(index, "name", e.target.value)}
-                      placeholder="Ex: Red Potion"
-                    />
-                  </div>
-
-                  <Button variant="destructive" size="icon" onClick={() => removeItem(index)} className="mt-8">
-                    <Trash className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-
-          <Button variant="outline" onClick={addItem}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Itens da Loja</h3>
+          <Button variant="outline" size="sm" onClick={addItem}>
             <Plus className="h-4 w-4 mr-1" /> Adicionar Item
           </Button>
         </div>
+
+        <ScrollArea className="h-[350px] pr-4">
+          <div className="space-y-3">
+            {items.map((item, index) => (
+              <Card key={index} className="bg-slate-800 border-slate-700">
+                <CardContent className="py-3">
+                  <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-3 items-center">
+                    <div>
+                      <Label className="text-xs mb-1 block">ID do Item</Label>
+                      <Input
+                        value={item.id}
+                        onChange={(e) => updateItem(index, "id", e.target.value)}
+                        placeholder="Ex: 501"
+                        className="h-8"
+                      />
+                    </div>
+
+                    <div>
+                      <Label className="text-xs mb-1 block">Preço (-1 = padrão)</Label>
+                      <Input
+                        type="number"
+                        value={item.price}
+                        onChange={(e) => updateItem(index, "price", Number.parseInt(e.target.value))}
+                        className="h-8"
+                      />
+                    </div>
+
+                    <div>
+                      <Label className="text-xs mb-1 block">Nome (opcional)</Label>
+                      <Input
+                        value={item.name}
+                        onChange={(e) => updateItem(index, "name", e.target.value)}
+                        placeholder="Ex: Red Potion"
+                        className="h-8"
+                      />
+                    </div>
+
+                    <Button variant="destructive" size="icon" onClick={() => removeItem(index)} className="h-8 w-8">
+                      <Trash className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </ScrollArea>
       </TabsContent>
 
-      <div className="flex flex-col gap-4 mt-8">
+      <div className="flex flex-col gap-4 mt-6">
         <Button onClick={generateScript} className="w-full">
           Gerar Script
         </Button>
-
-        {generatedScript && (
-          <div className="space-y-4">
-            <Textarea value={generatedScript} readOnly rows={10} className="font-mono text-sm" />
-
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={copyToClipboard} className="flex-1">
-                <Copy className="h-4 w-4 mr-2" /> Copiar
-              </Button>
-              <Button variant="outline" onClick={downloadScript} className="flex-1">
-                <FileDown className="h-4 w-4 mr-2" /> Baixar
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
     </Tabs>
   )
