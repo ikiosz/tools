@@ -14,7 +14,6 @@ import {
 	CreditCard,
 	Crown,
 	File,
-	History,
 	LogIn,
 	LogOut,
 	Menu,
@@ -140,18 +139,7 @@ export function Navbar() {
 										<Settings className="h-4 w-4 mr-2" />{' '}
 										Configurações
 									</DropdownMenuItem>
-									<DropdownMenuItem
-										onClick={() => router.push('/history')}
-									>
-										<History className="h-4 w-4 mr-2" />{' '}
-										Histórico
-									</DropdownMenuItem>
-									<DropdownMenuItem
-										onClick={() => router.push('/files')}
-									>
-										<File className="h-4 w-4 mr-2" />{' '}
-										Arquivos
-									</DropdownMenuItem>
+
 									{!session.user.is_premium && (
 										<DropdownMenuItem
 											onClick={() =>
