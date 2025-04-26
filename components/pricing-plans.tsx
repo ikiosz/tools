@@ -15,6 +15,7 @@ export function PricingPlans() {
 
   const handleSubscribe = (plan: string) => {
     // Verificar se o usuário está logado
+    // Verificar se o usuário está logado
     const userJson = localStorage.getItem("user")
 
     if (!userJson) {
