@@ -5,7 +5,6 @@ import { ThemeProvider } from "@/components/theme-provider"
 export default function AboutPage() {
   return (
     <main className="min-h-screen theme-gradient">
-      <Navbar />
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col items-center justify-center py-12">
           <div className="mb-6">

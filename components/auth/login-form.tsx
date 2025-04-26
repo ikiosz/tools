@@ -1,159 +1,231 @@
-"use client"
+'use client';
 
-import type React from "react"
-
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Loader2, LogIn } from "lucide-react"
-import { useToast } from "@/hooks/use-toast"
+import { Button } from '@/components/ui/button';
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardFooter,
+	CardHeader,
+	CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2, LogIn } from 'lucide-react';
+import { signIn } from 'next-auth/react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 export function LoginForm() {
-  const router = useRouter()
-  const { toast } = useToast()
-  const [isLoading, setIsLoading] = useState(false)
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
+	const router = useRouter();
+	const { toast } = useToast();
+	const [isLoading, setIsLoading] = useState(false);
+	const [socialLoading, setSocialLoading] = useState<
+		'google' | 'discord' | null
+	>(null);
+	const [email, setEmail] = useState('');
+	const [password, setPassword] = useState('');
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
+	const handleLogin = async (e: React.FormEvent) => {
+		e.preventDefault();
+		setIsLoading(true);
 
-    try {
-      // Fazer requisição para a API de login
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      })
+		try {
+			const response = await fetch('/api/auth/login', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ email, password }),
+			});
 
-      const data = await response.json()
+			const data = await response.json();
 
-      if (response.ok) {
-        // Armazenar dados do usuário no localStorage
-        localStorage.setItem("user", JSON.stringify(data.user))
+			if (response.ok) {
+				// Atualiza a sessão via NextAuth
+				await signIn('credentials', {
+					redirect: false,
+					email,
+					password,
+					callbackUrl: '/',
+				});
 
-        toast({
-          title: "Login realizado com sucesso!",
-          description: "Bem-vindo de volta!",
-        })
+				toast({
+					title: 'Login realizado com sucesso!',
+					description: 'Bem-vindo de volta!',
+				});
+				router.push('/');
+				router.refresh(); // Força a atualização do estado de autenticação
+			} else {
+				toast({
+					title: 'Erro ao fazer login',
+					description: data.message || 'Email ou senha incorretos.',
+					variant: 'destructive',
+				});
+			}
+		} catch (error) {
+			toast({
+				title: 'Erro ao fazer login',
+				description:
+					'Ocorreu um erro ao tentar fazer login. Por favor, tente novamente.',
+				variant: 'destructive',
+			});
+		} finally {
+			setIsLoading(false);
+		}
+	};
 
-        router.push("/")
-      } else {
-        toast({
-          title: "Erro ao fazer login",
-          description: data.message || "Email ou senha incorretos.",
-          variant: "destructive",
-        })
-      }
-    } catch (error) {
-      toast({
-        title: "Erro ao fazer login",
-        description: "Ocorreu um erro ao tentar fazer login. Por favor, tente novamente.",
-        variant: "destructive",
-      })
-    } finally {
-      setIsLoading(false)
-    }
-  }
+	const handleSocialLogin = async (provider: 'google' | 'discord') => {
+		setSocialLoading(provider);
+		try {
+			const result = await signIn(provider, {
+				callbackUrl: '/',
+				redirect: false,
+			});
 
-  return (
-    <Card className="w-full max-w-md mx-auto">
-      <CardHeader>
-        <CardTitle className="text-2xl">Login</CardTitle>
-        <CardDescription>Entre com suas credenciais para acessar sua conta</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="seu@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="password">Senha</Label>
-              <Link href="/auth/forgot-password" className="text-sm text-blue-500 hover:text-blue-600">
-                Esqueceu a senha?
-              </Link>
-            </div>
-            <Input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Entrando...
-              </>
-            ) : (
-              <>
-                <LogIn className="mr-2 h-4 w-4" /> Entrar
-              </>
-            )}
-          </Button>
-        </form>
+			if (result?.error) {
+				toast({
+					title: 'Erro no login social',
+					description: 'Falha ao autenticar com ' + provider,
+					variant: 'destructive',
+				});
+			}
+		} catch (error) {
+			toast({
+				title: 'Erro no login social',
+				description: 'Ocorreu um erro inesperado',
+				variant: 'destructive',
+			});
+		} finally {
+			setSocialLoading(null);
+		}
+	};
 
-        {/* Comentado temporariamente - Login com Google e Discord */}
-        {/* 
-        <div className="mt-6">
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">
-                Ou continue com
-              </span>
-            </div>
-          </div>
+	return (
+		<Card className="w-full max-w-md mx-auto">
+			<CardHeader>
+				<CardTitle className="text-2xl">Login</CardTitle>
+				<CardDescription>
+					Entre com suas credenciais ou redes sociais
+				</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<form onSubmit={handleLogin} className="space-y-4">
+					<div className="space-y-2">
+						<Label htmlFor="email">Email</Label>
+						<Input
+							id="email"
+							type="email"
+							placeholder="seu@email.com"
+							value={email}
+							onChange={(e) => setEmail(e.target.value)}
+							required
+						/>
+					</div>
+					<div className="space-y-2">
+						<div className="flex items-center justify-between">
+							<Label htmlFor="password">Senha</Label>
+							<Link
+								href="/auth/forgot-password"
+								className="text-sm text-blue-500 hover:text-blue-600"
+							>
+								Esqueceu a senha?
+							</Link>
+						</div>
+						<Input
+							id="password"
+							type="password"
+							placeholder="••••••••"
+							value={password}
+							onChange={(e) => setPassword(e.target.value)}
+							required
+						/>
+					</div>
+					<Button
+						type="submit"
+						className="w-full"
+						disabled={isLoading}
+					>
+						{isLoading ? (
+							<>
+								<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+								Entrando...
+							</>
+						) : (
+							<>
+								<LogIn className="mr-2 h-4 w-4" /> Entrar
+							</>
+						)}
+					</Button>
+				</form>
 
-          <div className="mt-6 grid grid-cols-2 gap-4">
-            <Button variant="outline" type="button" disabled className="w-full">
-              <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
-                <path
-                  d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"
-                />
-              </svg>
-              Google
-            </Button>
-            <Button variant="outline" type="button" disabled className="w-full">
-              <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
-                <path
-                  d="M14.82 4.26a10.14 10.14 0 0 0-.53 1.1 14.66 14.66 0 0 0-4.58 0 10.14 10.14 0 0 0-.53-1.1 16 16 0 0 0-4.13 1.3 17.33 17.33 0 0 0-3 11.59 16.6 16.6 0 0 0 5.07 2.59A12.89 12.89 0 0 0 8.23 18a9.65 9.65 0 0 1-1.71-.83 3.39 3.39 0 0 0 .42-.33 11.66 11.66 0 0 0 10.12 0q.21.18.42.33a10.84 10.84 0 0 1-1.71.84 12.41 12.41 0 0 0 1.08 1.78 16.44 16.44 0 0 0 5.06-2.59 17.22 17.22 0 0 0-3-11.59 16.09 16.09 0 0 0-4.09-1.35zM8.68 14.81a1.94 1.94 0 0 1-1.8-2 1.93 1.93 0 0 1 1.8-2 1.93 1.93 0 0 1 1.8 2 1.93 1.93 0 0 1-1.8 2zm6.64 0a1.94 1.94 0 0 1-1.8-2 1.93 1.93 0 0 1 1.8-2 1.92 1.92 0 0 1 1.8 2 1.92 1.92 0 0 1-1.8 2z"
-                />
-              </svg>
-              Discord
-            </Button>
-          </div>
-        </div>
-        */}
-      </CardContent>
-      <CardFooter className="text-center">
-        <div className="text-sm">
-          <span className="text-muted-foreground">Não tem uma conta? </span>
-          <Link href="/auth/register" className="text-blue-500 hover:text-blue-600">
-            Registre-se
-          </Link>
-        </div>
-      </CardFooter>
-    </Card>
-  )
+				<div className="mt-6">
+					<div className="relative">
+						<div className="absolute inset-0 flex items-center">
+							<span className="w-full border-t" />
+						</div>
+						<div className="relative flex justify-center text-xs uppercase">
+							<span className="bg-background px-2 text-muted-foreground">
+								Ou continue com
+							</span>
+						</div>
+					</div>
+
+					<div className="mt-6 grid grid-cols-2 gap-4">
+						<Button
+							variant="outline"
+							type="button"
+							className="w-full"
+							onClick={() => handleSocialLogin('google')}
+							disabled={!!socialLoading}
+						>
+							{socialLoading === 'google' ? (
+								<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+							) : (
+								<svg
+									className="mr-2 h-4 w-4"
+									viewBox="0 0 24 24"
+								>
+									<path d="M12 0c-6.626..." />
+								</svg>
+							)}
+							Google
+						</Button>
+						<Button
+							variant="outline"
+							type="button"
+							className="w-full"
+							onClick={() => handleSocialLogin('discord')}
+							disabled={!!socialLoading}
+						>
+							{socialLoading === 'discord' ? (
+								<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+							) : (
+								<svg
+									className="mr-2 h-4 w-4"
+									viewBox="0 0 24 24"
+								>
+									<path d="M14.82 4.26..." />
+								</svg>
+							)}
+							Discord
+						</Button>
+					</div>
+				</div>
+			</CardContent>
+			<CardFooter className="text-center">
+				<div className="text-sm">
+					<span className="text-muted-foreground">
+						Não tem uma conta?{' '}
+					</span>
+					<Link
+						href="/auth/register"
+						className="text-blue-500 hover:text-blue-600"
+					>
+						Registre-se
+					</Link>
+				</div>
+			</CardFooter>
+		</Card>
+	);
 }

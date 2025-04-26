@@ -1,157 +1,144 @@
-import NextAuth from "next-auth"
-import DiscordProvider from "next-auth/providers/discord"
-import GoogleProvider from "next-auth/providers/google"
-import { queryPool } from "@/lib/db"
-
-const requiredEnvVars = {
-  DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID,
-  DISCORD_CLIENT_SECRET: process.env.DISCORD_CLIENT_SECRET,
-  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
-  GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
-}
-
-const missingEnvVars = Object.entries(requiredEnvVars)
-  .filter(([_, value]) => !value)
-  .map(([key]) => key)
-
-if (missingEnvVars.length > 0) {
-  const message = `[Auth Warning] As seguintes variáveis de ambiente estão ausentes: ${missingEnvVars.join(", ")}`
-
-  if (process.env.NODE_ENV === "development") {
-    console.warn(message)
-  } else {
-    throw new Error(message)
-  }
-}
+import { queryPool } from '@/lib/db';
+import NextAuth from 'next-auth';
+import CredentialsProvider from 'next-auth/providers/credentials';
+import DiscordProvider from 'next-auth/providers/discord';
+import GoogleProvider from 'next-auth/providers/google';
 
 const handler = NextAuth({
-  providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID as string,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-    }),
-    DiscordProvider({
-      clientId: process.env.DISCORD_CLIENT_ID as string,
-      clientSecret: process.env.DISCORD_CLIENT_SECRET as string,
-      authorization: {
-        params: {
-          scope: "identify email",
-        },
-      },
-    }),
-  ],
-  session: {
-    strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, // 30 dias
-  },
-  callbacks: {
-    async signIn({ user, account, profile }) {
-      try {
-        console.log("[Auth Debug] SignIn Callback", {
-          user,
-          accountProvider: account?.provider,
-        })
+	providers: [
+		GoogleProvider({
+			clientId: process.env.GOOGLE_CLIENT_ID!,
+			clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+		}),
+		DiscordProvider({
+			clientId: process.env.DISCORD_CLIENT_ID!,
+			clientSecret: process.env.DISCORD_CLIENT_SECRET!,
+			authorization: { params: { scope: 'identify email' } },
+		}),
+		CredentialsProvider({
+			name: 'credentials',
+			credentials: {
+				email: { label: 'Email', type: 'text' },
+				password: { label: 'Senha', type: 'password' },
+			},
+			async authorize(credentials) {
+				try {
+					if (!credentials?.email || !credentials?.password)
+						return null;
 
-        if (!user.email) {
-          console.error("[Auth Error] User email is missing")
-          return false
-        }
+					// Esta é a sua lógica existente de autenticação
+					const users = (await queryPool(
+						'SELECT * FROM users WHERE email = ?',
+						[credentials.email]
+					)) as any[];
 
-        // Verificar se o usuário já existe no banco de dados
-        const existingUsers = (await queryPool("SELECT * FROM users WHERE email = ?", [user.email])) as any[]
+					if (users.length === 0) return null;
 
-        const now = new Date().toISOString().slice(0, 19).replace("T", " ") // Formato MySQL DATETIME
+					const user = users[0];
 
-        if (existingUsers.length === 0) {
-          // Usuário não existe, criar novo usuário
-          console.log("[Auth Debug] Creating new user", user.email)
+					// Comparação direta da senha (considere usar bcrypt no futuro)
+					if (credentials.password !== user.password) return null;
 
-          // Usando apenas as colunas que existem na tabela users
-          await queryPool(
-            `INSERT INTO users 
-            (name, email, password, role, is_premium, created_at) 
-            VALUES (?, ?, ?, ?, ?, ?)`,
-            [
-              user.name || "Usuário",
-              user.email,
-              // Senha temporária para usuários OAuth (não será usada para login)
-              `oauth-${account?.provider}-${Date.now()}`,
-              "user",
-              0,
-              now,
-            ],
-          )
-        } else {
-          // Usuário existe, atualizar informações
-          console.log("[Auth Debug] User exists, no update needed", user.email)
-          // Não atualizamos nada, pois não temos as colunas necessárias
-        }
+					return {
+						id: user.id,
+						name: user.name,
+						email: user.email,
+						role: user.role,
+						isPremium: !!user.is_premium,
+					};
+				} catch (error) {
+					console.error('Authentication error:', error);
+					return null;
+				}
+			},
+		}),
+	],
+	session: {
+		strategy: 'jwt',
+		maxAge: 30 * 24 * 60 * 60,
+	},
+	pages: {
+		signIn: '/auth/login',
+		error: '/auth/error',
+	},
+	callbacks: {
+		async signIn({ user, account }) {
+			if (account?.provider !== 'credentials') {
+				if (!user.email) return false;
 
-        return true
-      } catch (error) {
-        console.error("[Auth Error] Error in signIn callback:", error)
-        return false
-      }
-    },
-    async session({ token, session }) {
-      try {
-        if (token.sub && session.user) {
-          session.user.id = token.sub
-        }
+				const existingUsers = (await queryPool(
+					'SELECT * FROM users WHERE email = ?',
+					[user.email]
+				)) as any[];
+				const now = new Date()
+					.toISOString()
+					.slice(0, 19)
+					.replace('T', ' ');
 
-        if (token.email && session.user) {
-          // Buscar informações adicionais do usuário no banco de dados
-          const users = (await queryPool("SELECT id, name, email, role, is_premium FROM users WHERE email = ?", [
-            token.email,
-          ])) as any[]
+				if (existingUsers.length === 0) {
+					await queryPool(
+						`INSERT INTO users (name, email, password, role, is_premium, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+						[
+							user.name || 'Usuário',
+							user.email,
+							`oauth-${account?.provider}-${Date.now()}`,
+							'user',
+							0,
+							now,
+						]
+					);
+				}
+			}
 
-          if (users.length > 0) {
-            const dbUser = users[0]
-            session.user.name = dbUser.name || token.name
-            session.user.email = dbUser.email
-            session.user.role = dbUser.role
-            session.user.isPremium = !!dbUser.is_premium
-            session.user.id = dbUser.id.toString()
-          }
-        }
+			return true;
+		},
+		async jwt({ token, user, account, profile }) {
+			// Para logins com Google
+			if (account?.provider === 'google') {
+				token.id = profile?.sub; // ID único do Google
+				token.name = profile?.name || user.name;
+				token.email = profile?.email || user.email;
+				token.role = 'user'; // Defina um valor padrão
+				token.isPremium = false;
+				token.isOAuth = true;
 
-        if (session.user) {
-          session.user.name = token.name ?? session.user.name
-          session.user.email = token.email ?? session.user.email
-          session.user.isOAuth = token.isOAuth as boolean
-        }
+				// Verifique se o usuário já existe no banco
+				const existingUser = (await queryPool(
+					'SELECT * FROM users WHERE email = ?',
+					[profile?.email]
+				)) as any[];
 
-        return session
-      } catch (error) {
-        console.error("[Auth Error] Error in session callback:", error)
-        return session
-      }
-    },
-    async jwt({ token, account, profile }) {
-      try {
-        console.log("[Auth Debug] JWT Callback", {
-          tokenExists: !!token,
-          accountExists: !!account,
-        })
+				if (existingUser.length > 0) {
+					token.role = existingUser[0].role;
+					token.isPremium = !!existingUser[0].is_premium;
+				}
+			}
 
-        // Persist the OAuth access_token and user info to the token
-        if (account) {
-          token.accessToken = account.access_token
-          token.provider = account.provider
-          token.isOAuth = true
-        }
+			// Para credenciais normais (mantenha seu código existente)
+			if (user && account?.provider === 'credentials') {
+				token.id = user.id;
+				token.name = user.name;
+				token.email = user.email;
+				token.role = user.role;
+				token.isPremium = user.isPremium;
+				token.isOAuth = false;
+			}
 
-        return token
-      } catch (error) {
-        console.error("[Auth Error] Error in jwt callback:", error)
-        return token
-      }
-    },
-  },
-  pages: {
-    signIn: "/auth/login",
-    error: "/auth/error",
-  },
-})
+			return token;
+		},
+		async session({ session, token }) {
+			if (session.user) {
+				session.user.id = token.id || '';
+				session.user.name = token.name || '';
+				session.user.email = token.email || '';
+				session.user.role = token.role || 'user';
+				session.user.isPremium = token.isPremium || false;
+				session.user.isOAuth = token.isOAuth || false;
+			}
+			return session;
+		},
+	},
+	secret: process.env.AUTH_SECRET,
+});
 
-export { handler as GET, handler as POST }
+export { handler as GET, handler as POST };

@@ -2,9 +2,6 @@
 
 import { Textarea } from "@/components/ui/textarea"
 
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
-import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -12,7 +9,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
-import { Save, Trash, Plus } from "lucide-react"
+import { Plus, Save, Trash } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
 
 // Tipo para os emuladores
 type Emulator = {
@@ -197,7 +196,7 @@ export default function AdminEmulatorsPage() {
   if (isLoading) {
     return (
       <main className="min-h-screen theme-gradient">
-        <Navbar />
+        
         <div className="container mx-auto px-4 py-16 flex justify-center items-center">
           <div className="w-8 h-8 border-4 border-t-blue-500 border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
         </div>
@@ -208,7 +207,7 @@ export default function AdminEmulatorsPage() {
 
   return (
     <main className="min-h-screen theme-gradient">
-      <Navbar />
+      
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
