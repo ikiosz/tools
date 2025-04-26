@@ -1,5 +1,4 @@
 'use client';
-
 import { Button } from '@/components/ui/button';
 import {
 	Card,
@@ -11,9 +10,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from '@/components/ui/use-toast';
 import { CreditCard, Shield, User } from 'lucide-react';
-import { useSession } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -34,7 +33,7 @@ export default function SettingsPage() {
 		}
 	}, [user]);
 
-	const handleSaveProfile = () => {
+	const handleSaveProfile = async () => {
 		if (!name || !email) {
 			toast({
 				title: 'Erro',
@@ -44,14 +43,43 @@ export default function SettingsPage() {
 			return;
 		}
 
-		// Atualizar dados do usuário
-		const updatedUser = { ...user, name, email };
-		localStorage.setItem('user', JSON.stringify(updatedUser));
+		try {
+			const response = await fetch(`/api/users/${user?.id}/profile`, {
+				method: 'PUT',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({ name, email }),
+			});
 
-		toast({
-			title: 'Perfil atualizado',
-			description: 'Suas informações foram atualizadas com sucesso.',
-		});
+			console.log(user);
+			if (!response.ok) {
+				const errorData = await response.json();
+				throw new Error(errorData.error || 'Erro ao atualizar perfil');
+			}
+
+			const data = await response.json();
+
+			// Deslogar o usuário após a atualização bem-sucedida
+			signOut({ redirect: false }).then(() => {
+				toast({
+					title: 'Perfil atualizado',
+					description:
+						'Suas informações foram atualizadas com sucesso. Por favor, faça login novamente.',
+				});
+				router.push('/'); // Redireciona para a página de login
+			});
+		} catch (error) {
+			console.error('Erro ao atualizar perfil:', error);
+			toast({
+				title: 'Erro',
+				description:
+					error instanceof Error
+						? error.message
+						: 'Erro desconhecido ao atualizar perfil',
+				variant: 'destructive',
+			});
+		}
 	};
 
 	if (status === 'loading') {
@@ -71,12 +99,16 @@ export default function SettingsPage() {
 
 				<Tabs defaultValue="profile" className="space-y-6">
 					<TabsList>
-						<TabsTrigger value="profile">
-							<User className="h-4 w-4 mr-2" /> Perfil
-						</TabsTrigger>
-						<TabsTrigger value="account">
-							<Shield className="h-4 w-4 mr-2" /> Conta
-						</TabsTrigger>
+						{!user?.isOAuth && (
+							<>
+								<TabsTrigger value="profile">
+									<User className="h-4 w-4 mr-2" /> Perfil
+								</TabsTrigger>
+								<TabsTrigger value="account">
+									<Shield className="h-4 w-4 mr-2" /> Conta
+								</TabsTrigger>
+							</>
+						)}
 						<TabsTrigger value="billing">
 							<CreditCard className="h-4 w-4 mr-2" /> Assinatura
 						</TabsTrigger>
@@ -119,6 +151,7 @@ export default function SettingsPage() {
 						</Card>
 					</TabsContent>
 
+					{/* Outras TabsContent (Account, Billing) permanecem as mesmas */}
 					<TabsContent value="account">
 						<Card>
 							<CardHeader>
