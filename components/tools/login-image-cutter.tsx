@@ -21,18 +21,18 @@ export function LoginImageCutter() {
 
   // Nomes dos arquivos de saída
   const fileNames = [
-    "t_¿e¿e1-1",
-    "t_¿e¿e1-2",
-    "t_¿e¿e1-3",
-    "t_¿e¿e1-4",
-    "t_¿e¿e2-1",
-    "t_¿e¿e2-2",
-    "t_¿e¿e2-3",
-    "t_¿e¿e2-4",
-    "t_¿e¿e3-1",
-    "t_¿e¿e3-2",
-    "t_¿e¿e3-3",
-    "t_¿e¿e3-4",
+    "t_¹è°æ1-1",
+    "t_¹è°æ1-2",
+    "t_¹è°æ1-3",
+    "t_¹è°æ1-4",
+    "t_¹è°æ2-1",
+    "t_¹è°æ2-2",
+    "t_¹è°æ2-3",
+    "t_¹è°æ2-4",
+    "t_¹è°æ3-1",
+    "t_¹è°æ3-2",
+    "t_¹è°æ3-3",
+    "t_¹è°æ3-4",
   ]
 
   // Limpar a imagem quando o componente for desmontado
