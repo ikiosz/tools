@@ -10,18 +10,28 @@ interface Statistics {
   totalFiles: number
   totalSupporters: number
   totalVisits: number
+  totalDownloads: number
+  dailyVisits: number
 }
 
 export function StatisticsDisplay() {
   const [stats, setStats] = useState<Statistics | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [visitRegistered, setVisitRegistered] = useState(false)
 
   useEffect(() => {
     const fetchStatistics = async () => {
       try {
-        // Registrar visita
-        await fetch("/api/statistics/visit", { method: "POST" })
+        // Verificar se já registramos a visita nesta sessão
+        const hasRegisteredVisit = sessionStorage.getItem("visitRegistered")
+
+        if (!hasRegisteredVisit) {
+          // Registrar visita apenas uma vez por sessão
+          await fetch("/api/statistics/visit", { method: "POST" })
+          sessionStorage.setItem("visitRegistered", "true")
+          setVisitRegistered(true)
+        }
 
         // Buscar estatísticas
         const response = await fetch("/api/statistics")
