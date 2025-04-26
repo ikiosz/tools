@@ -13,7 +13,7 @@ type User = {
 	email: string;
 	name: string;
 	role: string;
-	isPremium: boolean;
+	is_premium: boolean;
 } | null;
 
 type AuthContextType = {

@@ -42,7 +42,7 @@ export function PricingPlans() {
 		});
 
 		// Atualizar usuário para premium (simulação)
-		user.isPremium = true;
+		user.is_premium = true;
 		localStorage.setItem('user', JSON.stringify(user));
 
 		// Redirecionar para o dashboard

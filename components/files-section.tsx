@@ -110,7 +110,7 @@ export function FilesSection() {
 		}
 
 		// Verificar se o usuário pode baixar o arquivo
-		if (file.access === 'apoiador' && (!user || !user.isPremium)) {
+		if (file.access === 'apoiador' && (!user || !user.is_premium)) {
 			toast({
 				title: 'Acesso restrito',
 				description:
@@ -185,7 +185,7 @@ export function FilesSection() {
 								</div>
 							)}
 							{file.access === 'apoiador' &&
-								(!user || !user.isPremium) && (
+								(!user || !user.is_premium) && (
 									<div className="absolute inset-0 bg-black/70 flex items-center justify-center">
 										<Lock className="h-12 w-12 text-amber-500" />
 										<span className="absolute bottom-4 text-amber-500 font-medium">
@@ -228,18 +228,18 @@ export function FilesSection() {
 								className="w-full"
 								variant={
 									file.access === 'apoiador' &&
-									(!user || !user.isPremium)
+									(!user || !user.is_premium)
 										? 'outline'
 										: 'default'
 								}
 								disabled={
 									file.access === 'apoiador' &&
-									(!user || !user.isPremium)
+									(!user || !user.is_premium)
 								}
 								size="sm"
 							>
 								{file.access === 'apoiador' &&
-								(!user || !user.isPremium) ? (
+								(!user || !user.is_premium) ? (
 									<>
 										<Lock className="h-4 w-4 mr-2" />{' '}
 										Conteúdo para Apoiadores

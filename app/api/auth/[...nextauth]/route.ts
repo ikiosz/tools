@@ -44,7 +44,7 @@ const handler = NextAuth({
 						name: user.name,
 						email: user.email,
 						role: user.role,
-						isPremium: !!user.is_premium,
+						is_premium: !!user.is_premium,
 					};
 				} catch (error) {
 					console.error('Authentication error:', error);
@@ -99,7 +99,7 @@ const handler = NextAuth({
 				token.name = profile?.name || user.name;
 				token.email = profile?.email || user.email;
 				token.role = 'user'; // Defina um valor padrão
-				token.isPremium = false;
+				token.is_premium = false;
 				token.isOAuth = true;
 
 				// Verifique se o usuário já existe no banco
@@ -110,7 +110,7 @@ const handler = NextAuth({
 
 				if (existingUser.length > 0) {
 					token.role = existingUser[0].role;
-					token.isPremium = !!existingUser[0].is_premium;
+					token.is_premium = !!existingUser[0].is_premium;
 				}
 			}
 
@@ -120,7 +120,7 @@ const handler = NextAuth({
 				token.name = user.name;
 				token.email = user.email;
 				token.role = user.role;
-				token.isPremium = user.isPremium;
+				token.is_premium = user.is_premium;
 				token.isOAuth = false;
 			}
 
@@ -132,7 +132,7 @@ const handler = NextAuth({
 				session.user.name = token.name || '';
 				session.user.email = token.email || '';
 				session.user.role = token.role || 'user';
-				session.user.isPremium = token.isPremium || false;
+				session.user.is_premium = token.is_premium || false;
 				session.user.isOAuth = token.isOAuth || false;
 			}
 			return session;

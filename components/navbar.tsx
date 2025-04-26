@@ -118,7 +118,7 @@ export function Navbar() {
 									<span className="hidden md:inline">
 										{session.user.name}
 									</span>
-									{session.user.isPremium && (
+									{session.user.is_premium && (
 										<Crown className="h-3 w-3 text-yellow-500" />
 									)}
 								</Button>
@@ -152,7 +152,7 @@ export function Navbar() {
 										<File className="h-4 w-4 mr-2" />{' '}
 										Arquivos
 									</DropdownMenuItem>
-									{!session.user.isPremium && (
+									{!session.user.is_premium && (
 										<DropdownMenuItem
 											onClick={() =>
 												router.push('/plans')

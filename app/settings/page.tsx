@@ -173,9 +173,9 @@ export default function SettingsPage() {
 										Plano Atual
 									</h3>
 									<p className="text-sm">
-										{user?.isPremium ? 'Premium' : 'Free'}
+										{user?.is_premium ? 'Premium' : 'Free'}
 									</p>
-									{!user?.isPremium && (
+									{!user?.is_premium && (
 										<Button
 											className="mt-4"
 											onClick={() =>
@@ -185,7 +185,7 @@ export default function SettingsPage() {
 											Fazer Upgrade para Premium
 										</Button>
 									)}
-									{user?.isPremium && (
+									{user?.is_premium && (
 										<div className="mt-4">
 											<p className="text-sm text-muted-foreground mb-2">
 												Próxima cobrança: 01/05/2025

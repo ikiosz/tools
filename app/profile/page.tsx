@@ -41,14 +41,14 @@ export default function ProfilePage() {
 						</h1>
 						<div className="text-muted-foreground">
 							{user?.email}
-							{user?.isPremium && (
+							{user?.is_premium && (
 								<Badge className="ml-2 bg-gradient-to-r from-amber-500 to-yellow-300 text-black">
 									<Crown className="h-3 w-3 mr-1" /> Premium
 								</Badge>
 							)}
 						</div>
 					</div>
-					{!user?.isPremium && (
+					{!user?.is_premium && (
 						<Button onClick={() => router.push('/plans')}>
 							<Star className="h-4 w-4 mr-2" /> Fazer Upgrade
 						</Button>
@@ -82,7 +82,7 @@ export default function ProfilePage() {
 										Tipo de Conta:
 									</span>
 									<p>
-										{user?.isPremium ? 'Premium' : 'Free'}
+										{user?.is_premium ? 'Premium' : 'Free'}
 									</p>
 								</div>
 								<div>

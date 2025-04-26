@@ -115,7 +115,7 @@ export default function FilesPage() {
 
 	const handleDownload = (file: UploadedFile) => {
 		// Verificar se o usuário pode baixar o arquivo
-		if (file.access === 'apoiador' && (!user || !user.isPremium)) {
+		if (file.access === 'apoiador' && (!user || !user.is_premium)) {
 			toast({
 				title: 'Acesso restrito',
 				description:
@@ -166,7 +166,7 @@ export default function FilesPage() {
 							Baixe arquivos e recursos para seu servidor rAthena
 						</p>
 					</div>
-					{user?.isPremium && (
+					{user?.is_premium && (
 						<Badge className="bg-blue-600">
 							<Crown className="h-4 w-4 mr-1" /> Apoiador
 						</Badge>
@@ -223,7 +223,7 @@ export default function FilesPage() {
 												</div>
 											)}
 											{file.access === 'apoiador' &&
-												(!user || !user.isPremium) && (
+												(!user || !user.is_premium) && (
 													<div className="absolute inset-0 bg-black/70 flex items-center justify-center">
 														<Lock className="h-12 w-12 text-amber-500" />
 														<span className="absolute bottom-4 text-amber-500 font-medium">
@@ -278,18 +278,18 @@ export default function FilesPage() {
 												variant={
 													file.access ===
 														'apoiador' &&
-													(!user || !user.isPremium)
+													(!user || !user.is_premium)
 														? 'outline'
 														: 'default'
 												}
 												disabled={
 													file.access ===
 														'apoiador' &&
-													(!user || !user.isPremium)
+													(!user || !user.is_premium)
 												}
 											>
 												{file.access === 'apoiador' &&
-												(!user || !user.isPremium) ? (
+												(!user || !user.is_premium) ? (
 													<>
 														<Lock className="h-4 w-4 mr-2" />{' '}
 														Conteúdo para Apoiadores
@@ -320,7 +320,7 @@ export default function FilesPage() {
 					</TabsContent>
 				</Tabs>
 
-				{!user?.isPremium && (
+				{!user?.is_premium && (
 					<Card className="mt-8 border-amber-800 bg-amber-950/20">
 						<CardHeader>
 							<CardTitle className="flex items-center gap-2">

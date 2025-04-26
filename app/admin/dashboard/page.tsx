@@ -66,7 +66,7 @@ type User = {
 	name: string;
 	email: string;
 	role: string;
-	isPremium: boolean;
+	is_premium: boolean;
 	registeredAt: string;
 };
 
@@ -242,7 +242,7 @@ export default function AdminDashboardPage() {
 			setUsers(
 				users.map((user) => {
 					if (user.id === userId) {
-						return { ...user, isPremium: data.isPremium };
+						return { ...user, is_premium: data.is_premium };
 					}
 					return user;
 				})
@@ -842,7 +842,7 @@ export default function AdminDashboardPage() {
 																		<Badge className="bg-red-600">
 																			Admin
 																		</Badge>
-																	) : user.isPremium ? (
+																	) : user.is_premium ? (
 																		<Badge className="bg-blue-600">
 																			Apoiador
 																		</Badge>
@@ -867,7 +867,7 @@ export default function AdminDashboardPage() {
 																		</Button>
 																		<Button
 																			variant={
-																				user.isPremium
+																				user.is_premium
 																					? 'destructive'
 																					: 'default'
 																			}
@@ -878,7 +878,7 @@ export default function AdminDashboardPage() {
 																				)
 																			}
 																		>
-																			{user.isPremium
+																			{user.is_premium
 																				? 'Remover Apoiador'
 																				: 'Adicionar Apoiador'}
 																		</Button>
@@ -945,7 +945,7 @@ export default function AdminDashboardPage() {
 														{users
 															.filter(
 																(user) =>
-																	user.isPremium
+																	user.is_premium
 															)
 															.map((user) => (
 																<TableRow
@@ -986,7 +986,7 @@ export default function AdminDashboardPage() {
 															))}
 														{users.filter(
 															(user) =>
-																user.isPremium
+																user.is_premium
 														).length === 0 && (
 															<TableRow>
 																<TableCell
@@ -1026,7 +1026,7 @@ export default function AdminDashboardPage() {
 														{
 															users.filter(
 																(user) =>
-																	user.isPremium
+																	user.is_premium
 															).length
 														}
 													</div>
@@ -1044,7 +1044,7 @@ export default function AdminDashboardPage() {
 																		(
 																			user
 																		) =>
-																			user.isPremium
+																			user.is_premium
 																	).length /
 																		users.length) *
 																	100
