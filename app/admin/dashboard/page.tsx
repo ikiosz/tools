@@ -42,6 +42,7 @@ import {
 	Upload,
 	Users,
 } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -72,7 +73,6 @@ type User = {
 export default function AdminDashboardPage() {
 	const router = useRouter();
 	const { toast } = useToast();
-	const [user, setUser] = useState<any>(null);
 	const [isLoading, setIsLoading] = useState(true);
 	const [searchTerm, setSearchTerm] = useState('');
 	const [users, setUsers] = useState<User[]>([]);
@@ -86,7 +86,8 @@ export default function AdminDashboardPage() {
 	const [fileAccess, setFileAccess] = useState<'free' | 'apoiador'>('free');
 	const [fileDescription, setFileDescription] = useState('');
 	const [fileSearchTerm, setFileSearchTerm] = useState('');
-
+	const { data: session, status } = useSession();
+	const user = session?.user;
 	// Adicionar estado para estatísticas
 	const [statistics, setStatistics] = useState({
 		totalUsers: 0,
@@ -99,16 +100,8 @@ export default function AdminDashboardPage() {
 
 	useEffect(() => {
 		// Verificar se o usuário está logado e é admin
-		const userJson = localStorage.getItem('user');
 
-		if (!userJson) {
-			router.push('/auth/login');
-			return;
-		}
-
-		const userData = JSON.parse(userJson);
-
-		if (userData.role !== 'admin') {
+		if (user && user?.role !== 'admin') {
 			toast({
 				title: 'Acesso negado',
 				description: 'Você não tem permissão para acessar esta página.',
@@ -118,7 +111,6 @@ export default function AdminDashboardPage() {
 			return;
 		}
 
-		setUser(userData);
 		setIsLoading(false);
 
 		// Carregar usuários do banco de dados

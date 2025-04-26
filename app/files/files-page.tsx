@@ -22,6 +22,7 @@ import {
 	Lock,
 	Search,
 } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -42,24 +43,21 @@ type UploadedFile = {
 export default function FilesPage() {
 	const router = useRouter();
 	const { toast } = useToast();
-	const [user, setUser] = useState<any>(null);
 	const [isLoading, setIsLoading] = useState(true);
 	const [searchTerm, setSearchTerm] = useState('');
 	const [activeTab, setActiveTab] = useState('all');
-
+	const { data: session, status } = useSession();
+	const user = session?.user;
 	// Dados simulados de arquivos
 	const [files, setFiles] = useState<UploadedFile[]>([]);
 
 	useEffect(() => {
 		// Verificar se o usuário está logado
-		const userJson = localStorage.getItem('user');
 
-		if (!userJson) {
+		if (!user) {
 			router.push('/auth/login');
 			return;
 		}
-
-		setUser(JSON.parse(userJson));
 
 		// Carregar arquivos do localStorage
 		// const savedFiles = localStorage.getItem("user_files")

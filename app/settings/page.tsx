@@ -13,32 +13,26 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { CreditCard, Shield, User } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 export default function SettingsPage() {
 	const router = useRouter();
 	const { toast } = useToast();
-	const [user, setUser] = useState<any>(null);
 	const [isLoading, setIsLoading] = useState(true);
 	const [name, setName] = useState('');
 	const [email, setEmail] = useState('');
+	const { data: session, status } = useSession();
+	const user = session?.user;
 
 	useEffect(() => {
-		// Verificar se o usuário está logado
-		const userJson = localStorage.getItem('user');
-
-		if (!userJson) {
-			router.push('/auth/login');
-			return;
+		if (user) {
+			setName(user.name || '');
+			setEmail(user.email || '');
+			setIsLoading(false);
 		}
-
-		const userData = JSON.parse(userJson);
-		setUser(userData);
-		setName(userData.name);
-		setEmail(userData.email);
-		setIsLoading(false);
-	}, [router]);
+	}, [user]);
 
 	const handleSaveProfile = () => {
 		if (!name || !email) {
@@ -53,7 +47,6 @@ export default function SettingsPage() {
 		// Atualizar dados do usuário
 		const updatedUser = { ...user, name, email };
 		localStorage.setItem('user', JSON.stringify(updatedUser));
-		setUser(updatedUser);
 
 		toast({
 			title: 'Perfil atualizado',
@@ -61,7 +54,7 @@ export default function SettingsPage() {
 		});
 	};
 
-	if (isLoading) {
+	if (status === 'loading') {
 		return (
 			<main className="min-h-screen theme-gradient">
 				<div className="container mx-auto px-4 py-16 flex justify-center items-center">
@@ -180,9 +173,9 @@ export default function SettingsPage() {
 										Plano Atual
 									</h3>
 									<p className="text-sm">
-										{user.isPremium ? 'Premium' : 'Free'}
+										{user?.isPremium ? 'Premium' : 'Free'}
 									</p>
-									{!user.isPremium && (
+									{!user?.isPremium && (
 										<Button
 											className="mt-4"
 											onClick={() =>
@@ -192,7 +185,7 @@ export default function SettingsPage() {
 											Fazer Upgrade para Premium
 										</Button>
 									)}
-									{user.isPremium && (
+									{user?.isPremium && (
 										<div className="mt-4">
 											<p className="text-sm text-muted-foreground mb-2">
 												Próxima cobrança: 01/05/2025

@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Save, Trash } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -46,14 +47,13 @@ type ServerClient = {
 export default function AdminServersPage() {
 	const router = useRouter();
 	const { toast } = useToast();
-	const [user, setUser] = useState<any>(null);
-	const [isLoading, setIsLoading] = useState(true);
 	const [isSaving, setIsSaving] = useState(false);
 	const [servers, setServers] = useState<ServerClient[]>([]);
 	const [editingServer, setEditingServer] = useState<ServerClient | null>(
 		null
 	);
-
+	const { data: session, status } = useSession();
+	const user = session?.user;
 	// Lista de bandeiras disponíveis
 	const availableFlags = [
 		{ code: '🇧🇷', name: 'Brasil' },
@@ -73,16 +73,13 @@ export default function AdminServersPage() {
 
 	useEffect(() => {
 		// Verificar se o usuário está logado e é admin
-		const userJson = localStorage.getItem('user');
 
-		if (!userJson) {
+		if (!user) {
 			router.push('/auth/login');
 			return;
 		}
 
-		const userData = JSON.parse(userJson);
-
-		if (userData.role !== 'admin') {
+		if (user && user?.role !== 'admin') {
 			toast({
 				title: 'Acesso negado',
 				description: 'Você não tem permissão para acessar esta página.',
@@ -91,8 +88,6 @@ export default function AdminServersPage() {
 			router.push('/dashboard');
 			return;
 		}
-
-		setUser(userData);
 
 		// Carregar servidores (simulado)
 		const savedServers = localStorage.getItem('admin_servers');
@@ -128,8 +123,6 @@ export default function AdminServersPage() {
 				JSON.stringify(initialServers)
 			);
 		}
-
-		setIsLoading(false);
 	}, [router, toast]);
 
 	const handleAddServer = () => {
@@ -196,7 +189,7 @@ export default function AdminServersPage() {
 		setEditingServer({ ...editingServer, [field]: value });
 	};
 
-	if (isLoading) {
+	if (status === 'loading') {
 		return (
 			<main className="min-h-screen theme-gradient">
 				<div className="container mx-auto px-4 py-16 flex justify-center items-center">

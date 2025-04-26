@@ -11,28 +11,16 @@ import {
 	CardTitle,
 } from '@/components/ui/card';
 import { Crown, Star } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
 
 export default function ProfilePage() {
 	const router = useRouter();
-	const [user, setUser] = useState<any>(null);
-	const [isLoading, setIsLoading] = useState(true);
 
-	useEffect(() => {
-		// Verificar se o usuário está logado
-		const userJson = localStorage.getItem('user');
+	const { data: session, status } = useSession();
+	const user = session?.user;
 
-		if (!userJson) {
-			router.push('/auth/login');
-			return;
-		}
-
-		setUser(JSON.parse(userJson));
-		setIsLoading(false);
-	}, [router]);
-
-	if (isLoading) {
+	if (status === 'loading') {
 		return (
 			<main className="min-h-screen theme-gradient">
 				<div className="container mx-auto px-4 py-16 flex justify-center items-center">
@@ -49,18 +37,18 @@ export default function ProfilePage() {
 				<div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
 					<div>
 						<h1 className="text-3xl font-bold">
-							Perfil de {user.name}
+							Perfil de {user?.name}
 						</h1>
-						<p className="text-muted-foreground">
-							{user.email}
-							{user.isPremium && (
+						<div className="text-muted-foreground">
+							{user?.email}
+							{user?.isPremium && (
 								<Badge className="ml-2 bg-gradient-to-r from-amber-500 to-yellow-300 text-black">
 									<Crown className="h-3 w-3 mr-1" /> Premium
 								</Badge>
 							)}
-						</p>
+						</div>
 					</div>
-					{!user.isPremium && (
+					{!user?.isPremium && (
 						<Button onClick={() => router.push('/plans')}>
 							<Star className="h-4 w-4 mr-2" /> Fazer Upgrade
 						</Button>
@@ -81,26 +69,28 @@ export default function ProfilePage() {
 									<span className="text-sm font-medium">
 										Nome:
 									</span>
-									<p>{user.name}</p>
+									<p>{user?.name}</p>
 								</div>
 								<div>
 									<span className="text-sm font-medium">
 										Email:
 									</span>
-									<p>{user.email}</p>
+									<p>{user?.email}</p>
 								</div>
 								<div>
 									<span className="text-sm font-medium">
 										Tipo de Conta:
 									</span>
-									<p>{user.isPremium ? 'Premium' : 'Free'}</p>
+									<p>
+										{user?.isPremium ? 'Premium' : 'Free'}
+									</p>
 								</div>
 								<div>
 									<span className="text-sm font-medium">
 										Função:
 									</span>
 									<p>
-										{user.role === 'admin'
+										{user?.role === 'admin'
 											? 'Administrador'
 											: 'Usuário'}
 									</p>

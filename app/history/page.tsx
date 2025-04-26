@@ -16,24 +16,22 @@ import {
 	TableHeader,
 	TableRow,
 } from '@/components/ui/table';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 export default function HistoryPage() {
 	const router = useRouter();
-	const [user, setUser] = useState<any>(null);
 	const [isLoading, setIsLoading] = useState(true);
+	const { data: session, status } = useSession();
+	const user = session?.user;
 
 	useEffect(() => {
-		// Verificar se o usuário está logado
-		const userJson = localStorage.getItem('user');
-
-		if (!userJson) {
+		if (!user) {
 			router.push('/auth/login');
 			return;
 		}
 
-		setUser(JSON.parse(userJson));
 		setIsLoading(false);
 	}, [router]);
 

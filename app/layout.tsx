@@ -2,7 +2,6 @@ import { Footer } from '@/components/footer';
 import { Navbar } from '@/components/navbar';
 import { ThemeProvider } from '@/components/theme-provider';
 import SessionAuthProvider from '@/contexts/auth';
-import { AuthProvider } from '@/contexts/auth-context';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import type React from 'react';
@@ -33,10 +32,8 @@ export default function RootLayout({
 					enableSystem
 				>
 					<SessionAuthProvider>
-						<AuthProvider>
-							<Navbar />
-							<main className="flex-grow">{children}</main>
-						</AuthProvider>
+						<Navbar />
+						<main className="flex-grow">{children}</main>
 					</SessionAuthProvider>
 					<Footer />
 				</ThemeProvider>
