@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   ArrowRightLeft,
   MapPin,
+  Settings,
 } from "lucide-react"
 import { MobDbGenerator } from "@/components/tools/mob-db-generator"
 import { ItemDbGenerator } from "@/components/tools/item-db-generator"
@@ -30,6 +31,7 @@ import { ShopGenerator } from "@/components/tools/shop-generator"
 import { BarterShopGenerator } from "@/components/tools/barter-shop-generator"
 import { ScriptTranslator } from "@/components/tools/script-translator"
 import { NpcTeleporterGenerator } from "@/components/tools/npc-teleporter-generator"
+import DropRateConfigurator from "@/components/tools/drop-rate-configurator"
 
 type Tool = {
   id: string
@@ -139,6 +141,14 @@ export function ToolsSection() {
       icon: <ArrowRightLeft className="h-8 w-8 text-purple-500" />,
       status: "available",
       component: <ScriptTranslator />,
+    },
+    {
+      id: "drop-rate-configurator",
+      title: "Configurador de Taxas de Drop",
+      description: "Configure facilmente as taxas de drop do seu servidor Ragnarok Online",
+      icon: <Settings className="h-8 w-8 text-indigo-500" />,
+      status: "available",
+      component: <DropRateConfigurator />,
     },
   ]
 
