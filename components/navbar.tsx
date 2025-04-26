@@ -81,30 +81,34 @@ export function Navbar() {
 									: 'text-muted-foreground hover:text-foreground'
 							} transition-colors`}
 						>
-							Home
-						</Link>
-						<Link
-							href="/plans"
-							className={`text-sm font-medium ${
-								pathname === '/plans'
-									? 'text-primary'
-									: 'text-muted-foreground hover:text-foreground'
-							} transition-colors`}
-						>
-							Apoiar
-						</Link>
-						<Link
-							href="/about"
-							className={`text-sm font-medium ${
-								pathname === '/about'
-									? 'text-primary'
-									: 'text-muted-foreground hover:text-foreground'
-							} transition-colors`}
-						>
-							Sobre
-						</Link>
-					</nav>
-					<ModeToggle />
+              Home
+            </Link>
+            <Link
+              href="/plans"
+              className={`text-sm font-medium ${
+                pathname === "/plans" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              } transition-colors`}
+            >
+              Apoiar
+            </Link>
+            <Link
+              href="/about"
+              className={`text-sm font-medium ${
+                pathname === "/about" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              } transition-colors`}
+            >
+              Sobre
+            </Link>
+            <Link
+              href="/changelog"
+              className={`text-sm font-medium ${
+                pathname === "/changelog" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              } transition-colors`}
+            >
+              Atualizações
+            </Link>
+          </nav>
+          <ModeToggle />
 
 					{session?.user ? (
 						<DropdownMenu>
