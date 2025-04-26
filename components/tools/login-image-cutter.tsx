@@ -65,61 +65,130 @@ export function LoginImageCutter() {
   }
 
   // Função para converter canvas para BMP de 24 bits
-  const canvasToBMP24 = async (canvas: HTMLCanvasElement): Promise<Blob> => {
+  const canvasToBMP24 = (canvas: HTMLCanvasElement): Blob => {
     const width = canvas.width
     const height = canvas.height
-    const context = canvas.getContext("2d")!
-    const imageData = context.getImageData(0, 0, width, height)
+    const imageData = canvas.getContext("2d")!.getImageData(0, 0, width, height)
     const data = imageData.data
 
-    // Tamanho do cabeçalho BMP
-    const headerSize = 54
-    // Cada linha deve ser múltipla de 4 bytes (32 bits)
-    const rowSize = Math.floor((24 * width + 31) / 32) * 4
-    const pixelArraySize = rowSize * height
-    const fileSize = headerSize + pixelArraySize
+    // Calcular o tamanho da linha em bytes (cada pixel = 3 bytes em 24-bit BMP)
+    // Cada linha deve ser alinhada em múltiplos de 4 bytes
+    const bytesPerRow = width * 3
+    const paddingBytes = (4 - (bytesPerRow % 4)) % 4
+    const rowSizeWithPadding = bytesPerRow + paddingBytes
 
-    const buffer = new ArrayBuffer(fileSize)
-    const view = new DataView(buffer)
+    // Tamanho total do arquivo
+    const fileSize = 54 + height * rowSizeWithPadding // 54 bytes para os cabeçalhos
 
-    // BMP Header (14 bytes)
-    view.setUint8(0, 0x42) // 'B'
-    view.setUint8(1, 0x4d) // 'M'
-    view.setUint32(2, fileSize, true) // Tamanho do arquivo
-    view.setUint16(6, 0, true) // Reservado
-    view.setUint16(8, 0, true) // Reservado
-    view.setUint32(10, headerSize, true) // Offset para os dados de pixel
+    // Criar o array de bytes para o arquivo BMP
+    const bmpData = new Uint8Array(fileSize)
 
-    // DIB Header (40 bytes)
-    view.setUint32(14, 40, true) // Tamanho do cabeçalho DIB
-    view.setInt32(18, width, true) // Largura
-    view.setInt32(22, -height, true) // Altura (negativo para orientação de cima para baixo)
-    view.setUint16(26, 1, true) // Planos de cores
-    view.setUint16(28, 24, true) // Bits por pixel (24 bits)
-    view.setUint32(30, 0, true) // Sem compressão
-    view.setUint32(34, pixelArraySize, true) // Tamanho dos dados de pixel
-    view.setInt32(38, 2835, true) // Resolução horizontal (72 dpi)
-    view.setInt32(42, 2835, true) // Resolução vertical (72 dpi)
-    view.setUint32(46, 0, true) // Cores na paleta
-    view.setUint32(50, 0, true) // Todas as cores são importantes
+    // Cabeçalho BMP (14 bytes)
+    bmpData[0] = 0x42 // 'B'
+    bmpData[1] = 0x4d // 'M'
 
-    // Dados de pixel (formato BGR)
-    let offset = headerSize
-    for (let y = 0; y < height; y++) {
+    // Tamanho do arquivo (4 bytes, little-endian)
+    bmpData[2] = fileSize & 0xff
+    bmpData[3] = (fileSize >> 8) & 0xff
+    bmpData[4] = (fileSize >> 16) & 0xff
+    bmpData[5] = (fileSize >> 24) & 0xff
+
+    // Reservado (4 bytes)
+    bmpData[6] = 0
+    bmpData[7] = 0
+    bmpData[8] = 0
+    bmpData[9] = 0
+
+    // Offset para os dados de pixel (4 bytes)
+    bmpData[10] = 54 // 14 + 40 = 54 bytes
+    bmpData[11] = 0
+    bmpData[12] = 0
+    bmpData[13] = 0
+
+    // Cabeçalho DIB (40 bytes)
+    bmpData[14] = 40 // Tamanho do cabeçalho DIB
+    bmpData[15] = 0
+    bmpData[16] = 0
+    bmpData[17] = 0
+
+    // Largura (4 bytes)
+    bmpData[18] = width & 0xff
+    bmpData[19] = (width >> 8) & 0xff
+    bmpData[20] = (width >> 16) & 0xff
+    bmpData[21] = (width >> 24) & 0xff
+
+    // Altura (4 bytes) - BMP armazena as linhas de baixo para cima
+    bmpData[22] = height & 0xff
+    bmpData[23] = (height >> 8) & 0xff
+    bmpData[24] = (height >> 16) & 0xff
+    bmpData[25] = (height >> 24) & 0xff
+
+    // Planos de cores (2 bytes)
+    bmpData[26] = 1
+    bmpData[27] = 0
+
+    // Bits por pixel (2 bytes) - 24 bits
+    bmpData[28] = 24
+    bmpData[29] = 0
+
+    // Compressão (4 bytes) - sem compressão
+    bmpData[30] = 0
+    bmpData[31] = 0
+    bmpData[32] = 0
+    bmpData[33] = 0
+
+    // Tamanho dos dados de imagem (4 bytes)
+    const imageSize = height * rowSizeWithPadding
+    bmpData[34] = imageSize & 0xff
+    bmpData[35] = (imageSize >> 8) & 0xff
+    bmpData[36] = (imageSize >> 16) & 0xff
+    bmpData[37] = (imageSize >> 24) & 0xff
+
+    // Resolução horizontal (4 bytes) - 72 DPI = 2835 pixels/meter
+    bmpData[38] = 0x13
+    bmpData[39] = 0x0b
+    bmpData[40] = 0
+    bmpData[41] = 0
+
+    // Resolução vertical (4 bytes) - 72 DPI = 2835 pixels/meter
+    bmpData[42] = 0x13
+    bmpData[43] = 0x0b
+    bmpData[44] = 0
+    bmpData[45] = 0
+
+    // Cores na paleta (4 bytes) - 0 para 24 bits
+    bmpData[46] = 0
+    bmpData[47] = 0
+    bmpData[48] = 0
+    bmpData[49] = 0
+
+    // Cores importantes (4 bytes) - todas são importantes
+    bmpData[50] = 0
+    bmpData[51] = 0
+    bmpData[52] = 0
+    bmpData[53] = 0
+
+    // Dados de pixel - formato BGR (não RGB)
+    let offset = 54 // Início dos dados de pixel
+
+    // BMP armazena as linhas de baixo para cima
+    for (let y = height - 1; y >= 0; y--) {
       for (let x = 0; x < width; x++) {
-        const pixelOffset = (y * width + x) * 4
-        view.setUint8(offset++, data[pixelOffset + 2]) // B
-        view.setUint8(offset++, data[pixelOffset + 1]) // G
-        view.setUint8(offset++, data[pixelOffset]) // R
+        const pixelIndex = (y * width + x) * 4
+
+        // BGR (não RGB)
+        bmpData[offset++] = data[pixelIndex + 2] // B
+        bmpData[offset++] = data[pixelIndex + 1] // G
+        bmpData[offset++] = data[pixelIndex] // R
       }
 
-      // Padding para garantir que cada linha seja múltipla de 4 bytes
-      while (offset % 4 !== 0) {
-        view.setUint8(offset++, 0)
+      // Adicionar padding para alinhar cada linha em múltiplos de 4 bytes
+      for (let p = 0; p < paddingBytes; p++) {
+        bmpData[offset++] = 0
       }
     }
 
-    return new Blob([buffer], { type: "image/bmp" })
+    return new Blob([bmpData], { type: "image/bmp" })
   }
 
   const processImage = async () => {
@@ -180,8 +249,8 @@ export function LoginImageCutter() {
             // Nome do arquivo
             const fileName = fileNames[fileIndex] + ".bmp"
 
-            // Converter para BMP de 24 bits
-            const bmpBlob = await canvasToBMP24(partCanvas)
+            // Converter para BMP de 24 bits usando nossa função personalizada
+            const bmpBlob = canvasToBMP24(partCanvas)
 
             // Adicionar ao zip
             zip.file(fileName, bmpBlob)
