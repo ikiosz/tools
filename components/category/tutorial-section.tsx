@@ -19,14 +19,14 @@ interface YouTubeVideo {
 // Dados dos vídeos
 const videos: YouTubeVideo[] = [
   {
-    id: "uKPtBYrsqpE",
+    id: "fVer0gEotqc",
     title: "Adicionando Tela de Login e Loadings",
     category: ["customizacao"],
     views: "181 visualizações",
     publishedAt: "há 3 meses",
   },
   {
-    id: "t_LdsAUN4nw",
+    id: "_AdpHoecJSo",
     title: "Adicionando Custom Mapa",
     category: ["customizacao"],
     views: "163 visualizações",
@@ -40,14 +40,14 @@ const videos: YouTubeVideo[] = [
     publishedAt: "há 3 meses",
   },
   {
-    id: "_AdpHoecJSo",
+    id: "t_LdsAUN4nw&t",
     title: "Criando servidor de Ragnarok Online 2025 Parte#2",
     category: ["servidor"],
     views: "980 visualizações",
     publishedAt: "há 3 meses",
   },
   {
-    id: "fVer0gEotqc",
+    id: "uKPtBYrsqpE",
     title: "Criando servidor de Ragnarok Online 2025 Parte#1",
     category: ["servidor"],
     views: "1,3 mil visualizações",
