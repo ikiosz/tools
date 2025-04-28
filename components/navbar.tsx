@@ -27,6 +27,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from './language-switcher';
 
 export function Navbar() {
 	const router = useRouter();
@@ -35,7 +37,7 @@ export function Navbar() {
 	const { data: session, status } = useSession();
 	const { theme } = useTheme();
 	const [logoSrc, setLogoSrc] = useState('/logo-light.png');
-
+	const { t } = useTranslation();
 	useEffect(() => {
 		setLogoSrc(theme === 'dark' ? '/logo-new.png' : '/logo-light.png');
 	}, [theme]);
@@ -81,34 +83,41 @@ export function Navbar() {
 									: 'text-muted-foreground hover:text-foreground'
 							} transition-colors`}
 						>
-              Home
-            </Link>
-            <Link
-              href="/plans"
-              className={`text-sm font-medium ${
-                pathname === "/plans" ? "text-primary" : "text-muted-foreground hover:text-foreground"
-              } transition-colors`}
-            >
-              Apoiar
-            </Link>
-            <Link
-              href="/about"
-              className={`text-sm font-medium ${
-                pathname === "/about" ? "text-primary" : "text-muted-foreground hover:text-foreground"
-              } transition-colors`}
-            >
-              Sobre
-            </Link>
-            <Link
-              href="/changelog"
-              className={`text-sm font-medium ${
-                pathname === "/changelog" ? "text-primary" : "text-muted-foreground hover:text-foreground"
-              } transition-colors`}
-            >
-              Atualizações
-            </Link>
-          </nav>
-          <ModeToggle />
+							{t('Navbar.home')}
+						</Link>
+						<Link
+							href="/plans"
+							className={`text-sm font-medium ${
+								pathname === '/plans'
+									? 'text-primary'
+									: 'text-muted-foreground hover:text-foreground'
+							} transition-colors`}
+						>
+							Apoiar
+						</Link>
+						<Link
+							href="/about"
+							className={`text-sm font-medium ${
+								pathname === '/about'
+									? 'text-primary'
+									: 'text-muted-foreground hover:text-foreground'
+							} transition-colors`}
+						>
+							Sobre
+						</Link>
+						<Link
+							href="/changelog"
+							className={`text-sm font-medium ${
+								pathname === '/changelog'
+									? 'text-primary'
+									: 'text-muted-foreground hover:text-foreground'
+							} transition-colors`}
+						>
+							Atualizações
+						</Link>
+					</nav>
+					<LanguageSwitcher />
+					<ModeToggle />
 
 					{session?.user ? (
 						<DropdownMenu>

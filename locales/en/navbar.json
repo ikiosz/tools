@@ -1,0 +1,34 @@
+{
+	"Navbar": {
+		"title": "Tools Help rAthena",
+		"logoAlt": "Tools Help rAthena Logo",
+		"home": "Home",
+		"tools": "Tools",
+		"support": "Support",
+		"about": "About",
+		"myAccount": "My Account",
+		"profile": "Profile",
+		"settings": "Settings",
+		"becomeSupporter": "Become Supporter",
+		"administration": "Administration",
+		"adminPanel": "Admin Panel",
+		"adminEmulators": "Emulators",
+		"adminFiles": "Files",
+		"adminServers": "Servers",
+		"adminUsers": "Users",
+		"logout": "Logout",
+		"login": "Login",
+		"register": "Register",
+		"files": "Files",
+		"changelog": "Changelog",
+		"language": "Language",
+		"tutorials": "Tutorials",
+		"premiumBadge": "Premium",
+		"mobileMenu": "Menu"
+	},
+	"DropdownMenu": {
+		"accountSettings": "Account Settings",
+		"upgradeToPremium": "Upgrade to Premium",
+		"adminDashboard": "Admin Dashboard"
+	}
+}
