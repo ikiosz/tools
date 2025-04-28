@@ -15,7 +15,7 @@ const nextConfig = {
 
 	// Configuração i18n
 	i18n: {
-		locales: ['pt-BR', 'en'], // <- Defina os idiomas disponíveis
+		locales: ['pt-BR'], // <- Defina os idiomas disponíveis
 		defaultLocale: 'pt-BR', // <- Defina o idioma padrão
 	},
 
