@@ -9,9 +9,10 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { AlertCircle, Download, FileUp, Loader2 } from "lucide-react"
+import { AlertCircle, Download, FileUp, Loader2, CheckCircle2, WifiOff } from "lucide-react"
 import { Progress } from "@/components/ui/progress"
 import { useToast } from "@/hooks/use-toast"
+import { Badge } from "@/components/ui/badge"
 
 // Define a type for the window with jsyaml
 declare global {
@@ -27,6 +28,13 @@ interface MobData {
   [key: string]: any
 }
 
+// Lista de proxies CORS para tentar
+const CORS_PROXIES = [
+  "https://corsproxy.io/?",
+  "https://cors-anywhere.herokuapp.com/",
+  "https://api.allorigins.win/raw?url=",
+]
+
 export function MobDbTranslator() {
   const { toast } = useToast()
   const [yamlContent, setYamlContent] = useState<string>("")
@@ -35,39 +43,115 @@ export function MobDbTranslator() {
   const [apiKey, setApiKey] = useState<string>("")
   const [language, setLanguage] = useState<string>("pt")
   const [isLoading, setIsLoading] = useState<boolean>(false)
+  const [isCheckingApi, setIsCheckingApi] = useState<boolean>(false)
+  const [apiStatus, setApiStatus] = useState<"unknown" | "online" | "offline">("unknown")
   const [progress, setProgress] = useState<number>(0)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<boolean>(false)
   const [logs, setLogs] = useState<string[]>([])
   const [yamlLoaded, setYamlLoaded] = useState<boolean>(false)
+  const [selectedProxy, setSelectedProxy] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Load js-yaml from CDN
   useEffect(() => {
-    const script = document.createElement("script")
-    script.src = "https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"
-    script.async = true
-    script.id = "js-yaml-script"
+    const loadYamlParser = async () => {
+      try {
+        addLog("Carregando parser YAML...")
 
-    script.onload = () => {
-      setYamlLoaded(true)
-      addLog("YAML parser carregado com sucesso")
+        // Verificar se já existe um script carregado
+        if (document.getElementById("js-yaml-script")) {
+          if (window.jsyaml) {
+            setYamlLoaded(true)
+            addLog("Parser YAML já estava carregado")
+            return
+          }
+          // Se o script existe mas o objeto não, remover o script para recarregar
+          document.getElementById("js-yaml-script")?.remove()
+        }
+
+        const script = document.createElement("script")
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"
+        script.async = true
+        script.id = "js-yaml-script"
+
+        // Criar uma promessa para aguardar o carregamento
+        const loadPromise = new Promise<void>((resolve, reject) => {
+          script.onload = () => {
+            if (window.jsyaml) {
+              setYamlLoaded(true)
+              addLog("YAML parser carregado com sucesso")
+              resolve()
+            } else {
+              reject(new Error("jsyaml não foi definido após o carregamento"))
+            }
+          }
+          script.onerror = () => {
+            reject(new Error("Falha ao carregar o script js-yaml"))
+          }
+        })
+
+        // Adicionar o script ao documento
+        document.body.appendChild(script)
+
+        // Aguardar o carregamento com timeout
+        const timeoutPromise = new Promise<void>((_, reject) => {
+          setTimeout(() => reject(new Error("Timeout ao carregar js-yaml")), 10000)
+        })
+
+        await Promise.race([loadPromise, timeoutPromise])
+      } catch (error) {
+        console.error("Erro ao carregar js-yaml:", error)
+        addLog(`Erro ao carregar parser YAML: ${error instanceof Error ? error.message : String(error)}`)
+
+        // Tentar carregar de CDN alternativa
+        try {
+          addLog("Tentando CDN alternativa...")
+          const altScript = document.createElement("script")
+          altScript.src = "https://unpkg.com/js-yaml@4.1.0/dist/js-yaml.min.js"
+          altScript.async = true
+          altScript.id = "js-yaml-script-alt"
+
+          const altLoadPromise = new Promise<void>((resolve, reject) => {
+            altScript.onload = () => {
+              if (window.jsyaml) {
+                setYamlLoaded(true)
+                addLog("YAML parser carregado com sucesso (CDN alternativa)")
+                resolve()
+              } else {
+                reject(new Error("jsyaml não foi definido após o carregamento alternativo"))
+              }
+            }
+            altScript.onerror = () => {
+              reject(new Error("Falha ao carregar o script js-yaml da CDN alternativa"))
+            }
+          })
+
+          document.body.appendChild(altScript)
+          await altLoadPromise
+        } catch (altError) {
+          console.error("Erro ao carregar js-yaml da CDN alternativa:", altError)
+          addLog(
+            `Erro ao carregar parser YAML (CDN alternativa): ${altError instanceof Error ? altError.message : String(altError)}`,
+          )
+
+          toast({
+            title: "Erro",
+            description:
+              "Não foi possível carregar o parser YAML. Verifique sua conexão ou tente novamente mais tarde.",
+            variant: "destructive",
+          })
+        }
+      }
     }
-    script.onerror = () => {
-      toast({
-        title: "Erro",
-        description: "Não foi possível carregar o parser YAML. Verifique sua conexão.",
-        variant: "destructive",
-      })
-      addLog("Erro ao carregar o parser YAML")
-    }
-    document.body.appendChild(script)
+
+    loadYamlParser()
 
     return () => {
-      const existingScript = document.getElementById("js-yaml-script")
-      if (existingScript) {
-        document.body.removeChild(existingScript)
-      }
+      const script = document.getElementById("js-yaml-script")
+      const altScript = document.getElementById("js-yaml-script-alt")
+      if (script) document.body.removeChild(script)
+      if (altScript) document.body.removeChild(altScript)
     }
   }, [])
 
@@ -76,17 +160,17 @@ export function MobDbTranslator() {
     const savedApiKey = localStorage.getItem("divinePrideApiKey")
     if (savedApiKey) {
       setApiKey(savedApiKey)
+      addLog("Chave da API carregada do armazenamento local")
     }
   }, [])
 
   const addLog = (message: string) => {
-    setLogs((prev) => [...prev, message])
+    setLogs((prev) => [...prev, `[${new Date().toLocaleTimeString()}] ${message}`])
   }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setError(null)
     setSuccess(false)
-    setLogs([])
     setTranslatedYaml("")
 
     const file = event.target.files?.[0]
@@ -95,11 +179,158 @@ export function MobDbTranslator() {
     setFileName(file.name)
     const reader = new FileReader()
     reader.onload = (e) => {
-      const content = e.target?.result as string
-      setYamlContent(content)
-      addLog(`Arquivo carregado: ${file.name}`)
+      try {
+        const content = e.target?.result as string
+        setYamlContent(content)
+        addLog(`Arquivo carregado: ${file.name} (${Math.round(content.length / 1024)} KB)`)
+
+        // Verificar se o conteúdo parece ser YAML válido
+        if (yamlLoaded && window.jsyaml) {
+          try {
+            const parsed = window.jsyaml.load(content)
+            if (parsed) {
+              addLog("Arquivo YAML parece válido")
+            }
+          } catch (yamlError) {
+            addLog(
+              `Aviso: O arquivo pode não ser um YAML válido: ${yamlError instanceof Error ? yamlError.message : String(yamlError)}`,
+            )
+          }
+        }
+      } catch (error) {
+        addLog(`Erro ao ler o arquivo: ${error instanceof Error ? error.message : String(error)}`)
+        toast({
+          title: "Erro",
+          description: "Não foi possível ler o arquivo. Verifique se o formato é válido.",
+          variant: "destructive",
+        })
+      }
     }
     reader.readAsText(file)
+  }
+
+  // Função para testar um proxy específico
+  const testProxy = async (proxyUrl: string, testMonsterId: number): Promise<Response | null> => {
+    try {
+      addLog(`Testando proxy: ${proxyUrl}`)
+      const apiUrl = encodeURIComponent(
+        `https://www.divine-pride.net/api/database/Monster/${testMonsterId}?apiKey=${apiKey}`,
+      )
+      const response = await fetch(`${proxyUrl}${apiUrl}`, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
+        // Importante: não definir mode: 'cors' aqui, deixar o navegador decidir
+      })
+      return response
+    } catch (error) {
+      addLog(`Erro ao testar proxy ${proxyUrl}: ${error instanceof Error ? error.message : String(error)}`)
+      return null
+    }
+  }
+
+  // Função para testar todos os proxies e encontrar um que funcione
+  const findWorkingProxy = async (
+    testMonsterId: number,
+  ): Promise<{ proxy: string | null; response: Response | null }> => {
+    for (const proxy of CORS_PROXIES) {
+      const response = await testProxy(proxy, testMonsterId)
+      if (response && response.ok) {
+        addLog(`✅ Proxy funcionando: ${proxy}`)
+        return { proxy, response }
+      }
+    }
+    return { proxy: null, response: null }
+  }
+
+  const checkApiConnection = async () => {
+    if (!apiKey) {
+      toast({
+        title: "Erro",
+        description: "Por favor, insira sua chave da API Divine Pride.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsCheckingApi(true)
+    setError(null)
+    addLog("Verificando conexão com a API Divine Pride...")
+
+    try {
+      // Usar um ID de monstro conhecido para teste (Poring = 1002)
+      const testMonsterId = 1002
+
+      // Primeiro, tente uma conexão direta (pode falhar devido a CORS)
+      try {
+        addLog("Tentando conexão direta com a API...")
+        const directResponse = await fetch(
+          `https://www.divine-pride.net/api/database/Monster/${testMonsterId}?apiKey=${apiKey}`,
+          {
+            method: "GET",
+            headers: {
+              Accept: "application/json",
+            },
+            // Importante: não definir mode: 'cors' aqui
+          },
+        )
+
+        if (directResponse.ok) {
+          const data = await directResponse.json()
+          setApiStatus("online")
+          setSelectedProxy(null)
+          addLog(`✅ Conexão direta com a API bem-sucedida! Nome do monstro teste: ${data.name || "N/A"}`)
+          toast({
+            title: "Sucesso",
+            description: "Conexão direta com a API Divine Pride estabelecida com sucesso!",
+          })
+          return
+        } else {
+          addLog(`⚠️ Conexão direta falhou: ${directResponse.status} ${directResponse.statusText}`)
+        }
+      } catch (directError) {
+        // Capturar erro de conexão direta (provavelmente CORS)
+        addLog(`⚠️ Erro na conexão direta: ${directError instanceof Error ? directError.message : String(directError)}`)
+        console.error("Erro na conexão direta:", directError)
+      }
+
+      // Se a conexão direta falhar, tente com proxies
+      addLog("Tentando conexão via proxies CORS...")
+      const { proxy, response } = await findWorkingProxy(testMonsterId)
+
+      if (proxy && response) {
+        const data = await response.json()
+        setApiStatus("online")
+        setSelectedProxy(proxy)
+        addLog(`✅ Conexão via proxy ${proxy} bem-sucedida! Nome do monstro teste: ${data.name || "N/A"}`)
+        toast({
+          title: "Sucesso",
+          description: `Conexão com a API Divine Pride estabelecida via proxy!`,
+        })
+      } else {
+        setApiStatus("offline")
+        setError("Não foi possível conectar à API Divine Pride. Verifique sua chave de API e conexão com a internet.")
+        addLog("❌ Todos os métodos de conexão falharam. A API pode estar indisponível ou a chave pode ser inválida.")
+        toast({
+          title: "Erro",
+          description: "Não foi possível conectar à API. Verifique sua chave e conexão.",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      setApiStatus("offline")
+      console.error("Erro ao verificar API:", error)
+      setError(`Erro ao verificar API: ${error instanceof Error ? error.message : String(error)}`)
+      addLog(`❌ Erro ao verificar API: ${error instanceof Error ? error.message : String(error)}`)
+      toast({
+        title: "Erro",
+        description: `Falha na verificação da API: ${error instanceof Error ? error.message : String(error)}`,
+        variant: "destructive",
+      })
+    } finally {
+      setIsCheckingApi(false)
+    }
   }
 
   const translateNames = async () => {
@@ -113,8 +344,8 @@ export function MobDbTranslator() {
       return
     }
 
-    if (!yamlLoaded) {
-      setError("O parser YAML ainda não foi carregado. Por favor, aguarde.")
+    if (!yamlLoaded || !window.jsyaml) {
+      setError("O parser YAML ainda não foi carregado. Por favor, aguarde ou recarregue a página.")
       return
     }
 
@@ -129,47 +360,110 @@ export function MobDbTranslator() {
       localStorage.setItem("divinePrideApiKey", apiKey)
 
       addLog("Analisando o arquivo YAML...")
+
       // Use the global jsyaml object loaded from CDN
-      const data = window.jsyaml.load(yamlContent)
+      let parsedData
+      try {
+        parsedData = window.jsyaml.load(yamlContent)
+        addLog("Arquivo YAML analisado com sucesso")
+      } catch (yamlError) {
+        throw new Error(`Erro ao analisar YAML: ${yamlError instanceof Error ? yamlError.message : String(yamlError)}`)
+      }
 
       // Verificar se o arquivo tem a estrutura esperada
-      if (!data || (!Array.isArray(data) && !data.Body)) {
-        throw new Error("Formato de arquivo inválido. Esperava um array em Body.")
+      if (!parsedData) {
+        throw new Error("Arquivo YAML vazio ou inválido")
       }
 
       // Determinar onde estão os monstros (array direto ou dentro de Body)
-      const monsters = Array.isArray(data) ? data : data.Body
+      let monsters
+      if (Array.isArray(parsedData)) {
+        monsters = parsedData
+        addLog("Estrutura detectada: Array direto de monstros")
+      } else if (parsedData.Body && Array.isArray(parsedData.Body)) {
+        monsters = parsedData.Body
+        addLog("Estrutura detectada: Objeto com array Body")
+      } else {
+        // Tentar encontrar qualquer array no objeto
+        const possibleArrays = Object.entries(parsedData).filter(
+          ([_, value]) => Array.isArray(value) && value.length > 0,
+        )
 
-      if (!monsters || !Array.isArray(monsters)) {
-        throw new Error("Não foi possível encontrar a lista de monstros no arquivo.")
+        if (possibleArrays.length === 1) {
+          const [arrayName, arrayValue] = possibleArrays[0]
+          monsters = arrayValue as any[]
+          addLog(`Estrutura detectada: Array encontrado em '${arrayName}'`)
+        } else if (possibleArrays.length > 1) {
+          // Tentar encontrar o array que parece conter monstros
+          const monsterArray = possibleArrays.find(([_, arr]) =>
+            (arr as any[]).some((item) => item.Id !== undefined && item.Name !== undefined),
+          )
+
+          if (monsterArray) {
+            const [arrayName, arrayValue] = monsterArray
+            monsters = arrayValue as any[]
+            addLog(`Múltiplos arrays encontrados, usando '${arrayName}' que parece conter monstros`)
+          } else {
+            throw new Error(
+              `Múltiplos arrays encontrados (${possibleArrays.map(([name]) => name).join(", ")}), mas nenhum parece conter monstros`,
+            )
+          }
+        } else {
+          throw new Error("Não foi possível encontrar um array de monstros no arquivo")
+        }
       }
 
-      addLog(`Encontrados ${monsters.length} monstros para traduzir.`)
+      if (!monsters || !Array.isArray(monsters) || monsters.length === 0) {
+        throw new Error("Não foi possível encontrar monstros no arquivo ou a lista está vazia")
+      }
+
+      addLog(`Encontrados ${monsters.length} monstros para traduzir`)
 
       const totalMonsters = monsters.length
       let translatedCount = 0
       let successCount = 0
+      let errorCount = 0
+
+      // Usar o proxy selecionado se disponível
+      const useProxy = !!selectedProxy
 
       for (const monster of monsters) {
         if (monster && monster.Id) {
           try {
-            addLog(`Traduzindo: ${monster.Name} (ID: ${monster.Id})...`)
+            addLog(`Traduzindo: ${monster.Name || "Sem nome"} (ID: ${monster.Id})...`)
 
-            const response = await fetch(
-              `https://www.divine-pride.net/api/database/Monster/${monster.Id}?apiKey=${apiKey}`,
-              {
+            let response
+            if (useProxy) {
+              const apiUrl = encodeURIComponent(
+                `https://www.divine-pride.net/api/database/Monster/${monster.Id}?apiKey=${apiKey}`,
+              )
+              response = await fetch(`${selectedProxy}${apiUrl}`, {
                 headers: {
+                  Accept: "application/json",
                   "Accept-Language": language,
                 },
-              },
-            )
+              })
+            } else {
+              response = await fetch(
+                `https://www.divine-pride.net/api/database/Monster/${monster.Id}?apiKey=${apiKey}`,
+                {
+                  headers: {
+                    Accept: "application/json",
+                    "Accept-Language": language,
+                  },
+                },
+              )
+            }
 
             if (!response.ok) {
               if (response.status === 429) {
                 addLog(`⚠️ Limite de requisições atingido para o monstro ID ${monster.Id}. Pulando...`)
               } else {
-                addLog(`⚠️ Erro ao buscar dados para o monstro ID ${monster.Id}: ${response.statusText}. Pulando...`)
+                addLog(
+                  `⚠️ Erro ao buscar dados para o monstro ID ${monster.Id}: ${response.status} ${response.statusText}. Pulando...`,
+                )
               }
+              errorCount++
               continue
             }
 
@@ -184,11 +478,14 @@ export function MobDbTranslator() {
               } else {
                 addLog(`ℹ️ Sem tradução disponível para: ${monster.Name}`)
               }
+            } else {
+              addLog(`ℹ️ Dados incompletos para o monstro ID ${monster.Id}`)
             }
           } catch (err) {
             addLog(
               `⚠️ Erro ao processar o monstro ID ${monster.Id}: ${err instanceof Error ? err.message : String(err)}`,
             )
+            errorCount++
           }
         }
 
@@ -201,7 +498,16 @@ export function MobDbTranslator() {
 
       // Converter de volta para YAML
       addLog("Convertendo dados traduzidos de volta para YAML...")
-      const newYamlContent = window.jsyaml.dump(data, { indent: 2 })
+      let newYamlContent
+      try {
+        newYamlContent = window.jsyaml.dump(parsedData, { indent: 2 })
+        addLog("Conversão para YAML concluída com sucesso")
+      } catch (yamlError) {
+        throw new Error(
+          `Erro ao converter para YAML: ${yamlError instanceof Error ? yamlError.message : String(yamlError)}`,
+        )
+      }
+
       setTranslatedYaml(newYamlContent)
 
       setSuccess(true)
@@ -209,7 +515,9 @@ export function MobDbTranslator() {
         title: "Sucesso",
         description: `Tradução concluída! ${successCount} de ${monsters.length} monstros traduzidos com sucesso.`,
       })
-      addLog("✅ Tradução concluída com sucesso!")
+      addLog(
+        `✅ Tradução concluída: ${successCount} traduzidos, ${errorCount} erros, ${monsters.length - successCount - errorCount} sem alterações`,
+      )
     } catch (err) {
       setError(`Erro ao traduzir: ${err instanceof Error ? err.message : String(err)}`)
       toast({
@@ -271,9 +579,32 @@ export function MobDbTranslator() {
         </Alert>
       )}
 
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
       <Card className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
         <CardHeader>
-          <CardTitle>Tradutor de Mob DB</CardTitle>
+          <CardTitle className="flex items-center justify-between">
+            Tradutor de Mob DB
+            {apiStatus !== "unknown" && (
+              <Badge variant={apiStatus === "online" ? "default" : "destructive"} className="ml-2">
+                {apiStatus === "online" ? (
+                  <span className="flex items-center">
+                    <CheckCircle2 className="h-3 w-3 mr-1" /> API Online
+                    {selectedProxy && <span className="text-xs ml-1">(via proxy)</span>}
+                  </span>
+                ) : (
+                  <span className="flex items-center">
+                    <WifiOff className="h-3 w-3 mr-1" /> API Offline
+                  </span>
+                )}
+              </Badge>
+            )}
+          </CardTitle>
           <CardDescription>
             Traduza os nomes dos monstros em arquivos YAML do rAthena usando a API do Divine Pride.
           </CardDescription>
@@ -301,13 +632,19 @@ export function MobDbTranslator() {
 
             <div className="space-y-2">
               <Label htmlFor="api-key-input">Chave da API do Divine Pride</Label>
-              <Input
-                id="api-key-input"
-                type="password"
-                placeholder="Sua chave de API"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-              />
+              <div className="flex items-center gap-2">
+                <Input
+                  id="api-key-input"
+                  type="password"
+                  placeholder="Sua chave de API"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  className="flex-1"
+                />
+                <Button onClick={checkApiConnection} variant="outline" disabled={isCheckingApi || !apiKey}>
+                  {isCheckingApi ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verificar API"}
+                </Button>
+              </div>
               <p className="text-xs text-muted-foreground">
                 Obtenha sua chave em:{" "}
                 <a
@@ -421,6 +758,12 @@ export function MobDbTranslator() {
         <AlertDescription className="text-amber-800 dark:text-amber-300">
           Esta ferramenta traduz os nomes dos monstros em arquivos mob_db.yml usando a API do Divine Pride.
           Certifique-se de ter uma chave de API válida para usar esta funcionalidade.
+          {selectedProxy && (
+            <p className="mt-2">
+              <strong>Nota:</strong> Usando proxy CORS para contornar restrições de acesso à API. Isso pode afetar a
+              velocidade das requisições.
+            </p>
+          )}
         </AlertDescription>
       </Alert>
     </div>
