@@ -18,6 +18,7 @@ import {
   ArrowRightLeft,
   MapPin,
   Settings,
+  CreditCard,
 } from "lucide-react"
 import { MobDbGenerator } from "@/components/tools/mob-db-generator"
 import { ItemDbGenerator } from "@/components/tools/item-db-generator"
@@ -32,6 +33,7 @@ import { BarterShopGenerator } from "@/components/tools/barter-shop-generator"
 import { ScriptTranslator } from "@/components/tools/script-translator"
 import { NpcTeleporterGenerator } from "@/components/tools/npc-teleporter-generator"
 import DropRateConfigurator from "@/components/tools/drop-rate-configurator"
+import CashShopGenerator from "@/components/tools/cash-shop-generator"
 
 type Tool = {
   id: string
@@ -53,6 +55,14 @@ export function ToolsSection() {
       icon: <ShoppingBag className="h-8 w-8 text-yellow-500" />,
       status: "available",
       component: <BarterShopGenerator />,
+    },
+    {
+      id: "cash-shop",
+      title: "Cash Shop Generator",
+      description: "Crie seu arquivo item_cash_db.yml facilmente",
+      icon: <CreditCard className="h-8 w-8 text-emerald-500" />,
+      status: "available",
+      component: <CashShopGenerator />,
     },
     {
       id: "clientinfo",
