@@ -1,18 +1,17 @@
 "use client"
 
 import type React from "react"
-
-import { useState, useEffect, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Card, CardContent } from "@/components/ui/card"
-import { useToast } from "@/hooks/use-toast"
-import { Upload, Download, AlertCircle } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Progress } from "@/components/ui/progress"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { AlertCircle, Download, FileUp, Loader2 } from "lucide-react"
+import { Progress } from "@/components/ui/progress"
+import { useToast } from "@/hooks/use-toast"
 
 // Define a type for the window with jsyaml
 declare global {
@@ -21,19 +20,27 @@ declare global {
   }
 }
 
+interface MobData {
+  Id: number
+  AegisName: string
+  Name: string
+  [key: string]: any
+}
+
 export function MobDbTranslator() {
   const { toast } = useToast()
-  const [yamlContent, setYamlContent] = useState("")
-  const [apiKey, setApiKey] = useState("")
-  const [language, setLanguage] = useState("pt")
-  const [translatedYaml, setTranslatedYaml] = useState("")
-  const [isTranslating, setIsTranslating] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [originalFileName, setOriginalFileName] = useState("")
+  const [yamlContent, setYamlContent] = useState<string>("")
+  const [translatedYaml, setTranslatedYaml] = useState<string>("")
+  const [fileName, setFileName] = useState<string>("")
+  const [apiKey, setApiKey] = useState<string>("")
+  const [language, setLanguage] = useState<string>("pt")
+  const [isLoading, setIsLoading] = useState<boolean>(false)
+  const [progress, setProgress] = useState<number>(0)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<boolean>(false)
   const [logs, setLogs] = useState<string[]>([])
-  const [yamlLoaded, setYamlLoaded] = useState(false)
+  const [yamlLoaded, setYamlLoaded] = useState<boolean>(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [file, setFile] = useState<File | null>(null)
 
   // Load js-yaml from CDN
   useEffect(() => {
@@ -64,181 +71,161 @@ export function MobDbTranslator() {
     }
   }, [])
 
+  useEffect(() => {
+    // Carregar a chave da API do localStorage se disponível
+    const savedApiKey = localStorage.getItem("divinePrideApiKey")
+    if (savedApiKey) {
+      setApiKey(savedApiKey)
+    }
+  }, [])
+
   const addLog = (message: string) => {
     setLogs((prev) => [...prev, message])
   }
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0])
-      addLog(`Arquivo selecionado: ${e.target.files[0].name}`)
-    }
-  }
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setError(null)
+    setSuccess(false)
+    setLogs([])
+    setTranslatedYaml("")
 
-  const processFile = () => {
-    if (!file) {
-      toast({
-        title: "Erro",
-        description: "Por favor, selecione um arquivo YAML primeiro.",
-        variant: "destructive",
-      })
-      return
-    }
+    const file = event.target.files?.[0]
+    if (!file) return
 
-    if (!yamlLoaded) {
-      toast({
-        title: "Erro",
-        description: "O parser YAML ainda não foi carregado. Por favor, aguarde.",
-        variant: "destructive",
-      })
-      return
-    }
-
+    setFileName(file.name)
     const reader = new FileReader()
     reader.onload = (e) => {
-      try {
-        const content = e.target?.result as string
-        // @ts-ignore - js-yaml is loaded dynamically
-        const parsedData = window.jsyaml.load(content)
-        setYamlContent(content)
-        addLog(`Arquivo carregado com sucesso: ${file.name}`)
-      } catch (error) {
-        toast({
-          title: "Erro ao processar o arquivo YAML",
-          description: "Ocorreu um erro ao ler o arquivo.",
-          variant: "destructive",
-        })
-        addLog(`Erro ao processar o arquivo: ${error}`)
-      }
+      const content = e.target?.result as string
+      setYamlContent(content)
+      addLog(`Arquivo carregado: ${file.name}`)
     }
     reader.readAsText(file)
   }
 
-  const fetchMonsterName = async (monsterId: string, apiKey: string, language = "en") => {
-    try {
-      const response = await fetch(`https://divine-pride.net/api/database/Monster/${monsterId}?apiKey=${apiKey}`, {
-        headers: {
-          "Accept-Language": language,
-        },
-      })
-
-      if (!response.ok) {
-        addLog(`Erro ao buscar monstro ID ${monsterId}: ${response.status}`)
-        return null
-      }
-
-      const data = await response.json()
-      return data.name || null
-    } catch (error) {
-      addLog(`Erro ao acessar API Divine Pride para ID ${monsterId}: ${error}`)
-      return null
-    }
-  }
-
   const translateNames = async () => {
-    if (!apiKey) {
-      toast({
-        title: "Erro",
-        description: "Por favor, insira a chave da API do Divine Pride.",
-        variant: "destructive",
-      })
-      addLog("Erro: Chave da API não fornecida")
-      return
-    }
-
     if (!yamlContent) {
-      toast({
-        title: "Erro",
-        description: "Por favor, carregue um arquivo YAML primeiro.",
-        variant: "destructive",
-      })
-      addLog("Erro: Nenhum arquivo carregado")
+      setError("Por favor, carregue um arquivo YAML primeiro.")
       return
     }
 
-    setIsTranslating(true)
+    if (!apiKey) {
+      setError("Por favor, insira sua chave da API Divine Pride.")
+      return
+    }
+
+    if (!yamlLoaded) {
+      setError("O parser YAML ainda não foi carregado. Por favor, aguarde.")
+      return
+    }
+
+    setIsLoading(true)
+    setError(null)
+    setSuccess(false)
     setProgress(0)
-    addLog(`Iniciando tradução para ${language}...`)
+    setLogs([])
 
     try {
+      // Salvar a chave da API no localStorage
+      localStorage.setItem("divinePrideApiKey", apiKey)
+
+      addLog("Analisando o arquivo YAML...")
       // Use the global jsyaml object loaded from CDN
-      const parsedData = window.jsyaml.load(yamlContent)
+      const data = window.jsyaml.load(yamlContent)
 
       // Verificar se o arquivo tem a estrutura esperada
-      if (!parsedData || (!Array.isArray(parsedData) && !parsedData.Body)) {
-        toast({
-          title: "Erro",
-          description: "O arquivo YAML não contém uma lista de monstros válida.",
-          variant: "destructive",
-        })
-        addLog("Erro: Estrutura de arquivo inválida")
-        setIsTranslating(false)
-        return
+      if (!data || (!Array.isArray(data) && !data.Body)) {
+        throw new Error("Formato de arquivo inválido. Esperava um array em Body.")
       }
 
       // Determinar onde estão os monstros (array direto ou dentro de Body)
-      const monsters = Array.isArray(parsedData) ? parsedData : parsedData.Body
+      const monsters = Array.isArray(data) ? data : data.Body
 
       if (!monsters || !Array.isArray(monsters)) {
-        toast({
-          title: "Erro",
-          description: "Não foi possível encontrar a lista de monstros no arquivo.",
-          variant: "destructive",
-        })
-        addLog("Erro: Lista de monstros não encontrada")
-        setIsTranslating(false)
-        return
+        throw new Error("Não foi possível encontrar a lista de monstros no arquivo.")
       }
+
+      addLog(`Encontrados ${monsters.length} monstros para traduzir.`)
 
       const totalMonsters = monsters.length
       let translatedCount = 0
-      addLog(`Total de monstros encontrados: ${totalMonsters}`)
       let successCount = 0
 
       for (const monster of monsters) {
         if (monster && monster.Id) {
           try {
-            const translatedName = await fetchMonsterName(String(monster.Id), apiKey, language)
-            if (translatedName) {
-              monster.Name = translatedName
-              addLog(`ID ${monster.Id}: Nome traduzido para "${translatedName}"`)
-              successCount++
-            } else {
-              addLog(`ID ${monster.Id}: Nome não encontrado, mantendo original`)
+            addLog(`Traduzindo: ${monster.Name} (ID: ${monster.Id})...`)
+
+            const response = await fetch(
+              `https://www.divine-pride.net/api/database/Monster/${monster.Id}?apiKey=${apiKey}`,
+              {
+                headers: {
+                  "Accept-Language": language,
+                },
+              },
+            )
+
+            if (!response.ok) {
+              if (response.status === 429) {
+                addLog(`⚠️ Limite de requisições atingido para o monstro ID ${monster.Id}. Pulando...`)
+              } else {
+                addLog(`⚠️ Erro ao buscar dados para o monstro ID ${monster.Id}: ${response.statusText}. Pulando...`)
+              }
+              continue
             }
-          } catch (apiError) {
-            addLog(`Erro ao traduzir monstro ID ${monster.Id}: ${apiError}`)
+
+            const monsterData = await response.json()
+
+            if (monsterData && monsterData.name) {
+              const translatedName = monsterData.name
+              if (translatedName && translatedName !== monster.Name) {
+                monster.Name = translatedName
+                addLog(`✅ Traduzido: "${monster.Name}" → "${translatedName}"`)
+                successCount++
+              } else {
+                addLog(`ℹ️ Sem tradução disponível para: ${monster.Name}`)
+              }
+            }
+          } catch (err) {
+            addLog(
+              `⚠️ Erro ao processar o monstro ID ${monster.Id}: ${err instanceof Error ? err.message : String(err)}`,
+            )
           }
         }
+
         translatedCount++
         setProgress(Math.round((translatedCount / totalMonsters) * 100))
 
-        // Add a small delay between requests to avoid rate limiting
+        // Adicionar um pequeno atraso para evitar sobrecarregar a API
         await new Promise((resolve) => setTimeout(resolve, 300))
       }
 
-      const translatedYamlContent = window.jsyaml.dump(parsedData, { indent: 2 })
-      setTranslatedYaml(translatedYamlContent)
+      // Converter de volta para YAML
+      addLog("Convertendo dados traduzidos de volta para YAML...")
+      const newYamlContent = window.jsyaml.dump(data, { indent: 2 })
+      setTranslatedYaml(newYamlContent)
 
+      setSuccess(true)
       toast({
         title: "Sucesso",
         description: `Tradução concluída! ${successCount} de ${monsters.length} monstros traduzidos com sucesso.`,
       })
-      addLog("Tradução concluída com sucesso")
-    } catch (error) {
+      addLog("✅ Tradução concluída com sucesso!")
+    } catch (err) {
+      setError(`Erro ao traduzir: ${err instanceof Error ? err.message : String(err)}`)
       toast({
         title: "Erro na tradução",
-        description: `Ocorreu um erro ao traduzir os nomes dos monstros: ${error instanceof Error ? error.message : String(error)}`,
+        description: `${err instanceof Error ? err.message : String(err)}`,
         variant: "destructive",
       })
-      addLog(`Erro durante a tradução: ${error}`)
+      addLog(`❌ ${err instanceof Error ? err.message : String(err)}`)
     } finally {
-      setIsTranslating(false)
+      setIsLoading(false)
     }
   }
 
   const downloadFile = () => {
-    if (!yamlContent) {
+    if (!translatedYaml) {
+      setError("Não há conteúdo traduzido para baixar.")
       toast({
         title: "Erro",
         description: "Por favor, traduza o arquivo antes de baixar.",
@@ -248,11 +235,11 @@ export function MobDbTranslator() {
     }
 
     try {
-      const blob = new Blob([yamlContent], { type: "application/x-yaml" })
+      const blob = new Blob([translatedYaml], { type: "application/x-yaml" })
       const url = URL.createObjectURL(blob)
       const link = document.createElement("a")
 
-      const outputFileName = file ? file.name.replace(/\.yml|\.yaml/, `-${language}.yml`) : `mob_db-${language}.yml`
+      const outputFileName = fileName ? fileName.replace(/\.yml|\.yaml/, `-${language}.yml`) : `mob_db-${language}.yml`
 
       link.href = url
       link.download = outputFileName
@@ -269,6 +256,7 @@ export function MobDbTranslator() {
       toast({
         title: "Erro ao baixar o arquivo",
         description: `Erro ao baixar o arquivo: ${error instanceof Error ? error.message : String(error)}`,
+        variant: "destructive",
       })
       addLog(`Erro ao baixar o arquivo: ${error}`)
     }
@@ -283,8 +271,14 @@ export function MobDbTranslator() {
         </Alert>
       )}
 
-      <Card>
-        <CardContent className="pt-6">
+      <Card className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
+        <CardHeader>
+          <CardTitle>Tradutor de Mob DB</CardTitle>
+          <CardDescription>
+            Traduza os nomes dos monstros em arquivos YAML do rAthena usando a API do Divine Pride.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="file-input">Carregue o mob_db.yml:</Label>
@@ -297,21 +291,19 @@ export function MobDbTranslator() {
                   onChange={handleFileChange}
                   className="flex-1"
                 />
-                <Button onClick={processFile} disabled={!file || !yamlLoaded}>
-                  <Upload className="mr-2 h-4 w-4" />
-                  Carregar
+                <Button onClick={() => fileInputRef.current?.click()} variant="outline">
+                  <FileUp className="mr-2 h-4 w-4" />
+                  Selecionar
                 </Button>
-                {originalFileName && (
-                  <p className="text-sm text-muted-foreground mt-2">Arquivo selecionado: {originalFileName}</p>
-                )}
               </div>
+              {fileName && <p className="text-sm text-muted-foreground">Arquivo selecionado: {fileName}</p>}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="api-key-input">Chave da API do Divine Pride</Label>
               <Input
                 id="api-key-input"
-                type="text"
+                type="password"
                 placeholder="Sua chave de API"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
@@ -319,12 +311,12 @@ export function MobDbTranslator() {
               <p className="text-xs text-muted-foreground">
                 Obtenha sua chave em:{" "}
                 <a
-                  href="https://www.divine-pride.net/forum/index.php?/register/"
+                  href="https://www.divine-pride.net/api/register"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline"
                 >
-                  https://www.divine-pride.net/forum/index.php?/register/
+                  divine-pride.net/api/register
                 </a>
               </p>
             </div>
@@ -332,7 +324,7 @@ export function MobDbTranslator() {
             <div className="space-y-2">
               <Label htmlFor="language-select">Idioma para tradução</Label>
               <Select value={language} onValueChange={setLanguage}>
-                <SelectTrigger id="language">
+                <SelectTrigger id="language-select">
                   <SelectValue placeholder="Selecione um idioma" />
                 </SelectTrigger>
                 <SelectContent>
@@ -347,21 +339,23 @@ export function MobDbTranslator() {
         </CardContent>
       </Card>
 
-      <Card className="bg-slate-800 border-slate-700">
-        <CardContent className="pt-6">
-          <Label htmlFor="yaml-editor">Conteúdo YAML</Label>
-          <Textarea
-            id="yaml-editor"
-            placeholder="Conteúdo do arquivo YAML será exibido aqui..."
-            value={yamlContent}
-            readOnly
-            className="h-64 font-mono text-sm"
-          />
-        </CardContent>
-      </Card>
+      {yamlContent && (
+        <Card className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
+          <CardContent className="pt-6">
+            <Label htmlFor="yaml-editor">Conteúdo YAML Original</Label>
+            <Textarea
+              id="yaml-editor"
+              placeholder="Conteúdo do arquivo YAML será exibido aqui..."
+              value={yamlContent}
+              readOnly
+              className="h-32 font-mono text-sm bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700"
+            />
+          </CardContent>
+        </Card>
+      )}
 
-      {isTranslating && (
-        <Card className="bg-slate-800 border-slate-700">
+      {isLoading && (
+        <Card className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
           <CardContent className="pt-6">
             <h3 className="text-lg font-medium mb-4">Progresso da Tradução</h3>
             <div className="space-y-2">
@@ -375,10 +369,25 @@ export function MobDbTranslator() {
         </Card>
       )}
 
-      <Card className="bg-slate-800 border-slate-700">
+      {translatedYaml && (
+        <Card className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
+          <CardContent className="pt-6">
+            <Label htmlFor="translated-yaml-editor">Conteúdo YAML Traduzido</Label>
+            <Textarea
+              id="translated-yaml-editor"
+              placeholder="Conteúdo traduzido será exibido aqui..."
+              value={translatedYaml}
+              readOnly
+              className="h-32 font-mono text-sm bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700"
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      <Card className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
         <CardContent className="pt-6">
           <h3 className="text-lg font-medium mb-4">Logs</h3>
-          <div className="bg-card p-3 rounded-md h-32 overflow-y-auto font-mono text-xs">
+          <div className="bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-md p-3 h-32 overflow-y-auto font-mono text-xs text-gray-800 dark:text-gray-200">
             {logs.length > 0 ? (
               logs.map((log, index) => (
                 <div key={index} className="mb-1">
@@ -386,23 +395,30 @@ export function MobDbTranslator() {
                 </div>
               ))
             ) : (
-              <div className="text-muted-foreground">Nenhum log ainda.</div>
+              <div className="text-gray-500 dark:text-gray-400">Nenhum log ainda.</div>
             )}
           </div>
         </CardContent>
       </Card>
 
       <div className="flex justify-center gap-2">
-        <Button onClick={translateNames} disabled={isTranslating || !yamlLoaded}>
-          Traduzir Nomes
+        <Button onClick={translateNames} disabled={isLoading || !yamlLoaded || !yamlContent || !apiKey}>
+          {isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Traduzindo...
+            </>
+          ) : (
+            "Traduzir Nomes"
+          )}
         </Button>
-        <Button variant="outline" onClick={downloadFile} disabled={isTranslating || !yamlContent}>
-          <Download className="h-4 w-4 mr-2" /> Baixar Arquivo Modificado
+        <Button variant="outline" onClick={downloadFile} disabled={isLoading || !translatedYaml}>
+          <Download className="h-4 w-4 mr-2" /> Baixar Arquivo Traduzido
         </Button>
       </div>
 
-      <Alert className="bg-amber-950/30 border-amber-800">
-        <AlertDescription>
+      <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800">
+        <AlertDescription className="text-amber-800 dark:text-amber-300">
           Esta ferramenta traduz os nomes dos monstros em arquivos mob_db.yml usando a API do Divine Pride.
           Certifique-se de ter uma chave de API válida para usar esta funcionalidade.
         </AlertDescription>
