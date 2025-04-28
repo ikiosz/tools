@@ -8,11 +8,12 @@ import { useTheme } from 'next-themes';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export default function Home() {
 	const { theme } = useTheme();
 	const [logoSrc, setLogoSrc] = useState('/logo-light.png'); // Default to light logo
-
+	const { t } = useTranslation();
 	useEffect(() => {
 		// Update logo source after component has mounted
 		setLogoSrc(theme === 'dark' ? '/logo-new.png' : '/logo-light.png');
@@ -35,8 +36,7 @@ export default function Home() {
 						Tools Help rAthena
 					</h1>
 					<p className="text-xl text-center max-w-2xl mb-6">
-						Ferramentas para auxiliar administradores de servidores
-						Ragnarok Online usando o emulador rAthena
+						{t('Home.subtitle')}
 					</p>
 					<Link
 						href="https://discord.gg/UNKKhdqyHx"
@@ -48,7 +48,7 @@ export default function Home() {
 							className="flex items-center gap-2"
 						>
 							<Discord className="h-5 w-5" />
-							<span>Junte-se ao nosso Discord</span>
+							<span>{t('Home.joinDiscord')}</span>
 						</Button>
 					</Link>
 				</div>
