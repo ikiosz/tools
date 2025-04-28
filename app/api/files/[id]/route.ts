@@ -45,24 +45,30 @@ export async function PUT(request: Request, { params }: { params: { id: string }
 
     const fileId = params.id
     const data = await request.json()
-    const { name, description, access } = data
+    const { name, description, access, url, imageUrl } = data
 
     // Validar os dados
-    if (!name || !description || !access) {
+    if (!name || !description || !access || !url) {
       return NextResponse.json({ success: false, message: "Dados incompletos" }, { status: 400 })
     }
 
     // Atualizar o arquivo no banco de dados
-    await queryPool("UPDATE files SET name = ?, description = ?, access = ? WHERE id = ?", [
+    await queryPool("UPDATE files SET name = ?, description = ?, access = ?, url = ?, image_url = ? WHERE id = ?", [
       name,
       description,
       access,
+      url,
+      imageUrl,
       fileId,
     ])
+
+    // Buscar o arquivo atualizado
+    const [updatedFile] = (await queryPool("SELECT * FROM files WHERE id = ?", [fileId])) as any[]
 
     return NextResponse.json({
       success: true,
       message: "Arquivo atualizado com sucesso",
+      file: updatedFile,
     })
   } catch (error) {
     console.error("Erro ao atualizar arquivo:", error)

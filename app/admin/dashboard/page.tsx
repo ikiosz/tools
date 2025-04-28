@@ -22,11 +22,15 @@ import {
   Users,
   LinkIcon,
   FileText,
+  Pencil,
+  X,
+  Save,
 } from "lucide-react"
 import { useSession } from "next-auth/react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 
 // Tipo para os arquivos
 type UploadedFile = {
@@ -71,6 +75,17 @@ export default function AdminDashboardPage() {
   const [fileSearchTerm, setFileSearchTerm] = useState("")
   const [isUploading, setIsUploading] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+
+  // Estados para edição de arquivo
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+  const [editingFile, setEditingFile] = useState<UploadedFile | null>(null)
+  const [editFileName, setEditFileName] = useState("")
+  const [editFileUrl, setEditFileUrl] = useState("")
+  const [editImageUrl, setEditImageUrl] = useState("")
+  const [editFileDescription, setEditFileDescription] = useState("")
+  const [editFileAccess, setEditFileAccess] = useState<"free" | "apoiador">("free")
+  const [editPreviewUrl, setEditPreviewUrl] = useState<string | null>(null)
+  const [isEditing, setIsEditing] = useState(false)
 
   const { data: session, status } = useSession()
   const user = session?.user
@@ -261,6 +276,19 @@ export default function AdminDashboardPage() {
     }
   }
 
+  // Função para visualizar a imagem de capa na edição
+  const handleEditPreviewImage = () => {
+    if (editImageUrl) {
+      setEditPreviewUrl(editImageUrl)
+    } else {
+      toast({
+        title: "Erro",
+        description: "Por favor, insira uma URL de imagem válida.",
+        variant: "destructive",
+      })
+    }
+  }
+
   // Função para enviar o arquivo
   const handleFileUpload = async () => {
     if (!fileName || !fileUrl || !fileDescription) {
@@ -352,6 +380,78 @@ export default function AdminDashboardPage() {
         }`,
         variant: "destructive",
       })
+    }
+  }
+
+  // Função para abrir o diálogo de edição
+  const handleEditFile = (file: UploadedFile) => {
+    setEditingFile(file)
+    setEditFileName(file.name)
+    setEditFileUrl(file.url)
+    setEditImageUrl(file.imageUrl || "")
+    setEditFileDescription(file.description)
+    setEditFileAccess(file.access)
+    setEditPreviewUrl(file.imageUrl || null)
+    setIsEditDialogOpen(true)
+  }
+
+  // Função para salvar as alterações do arquivo
+  const handleSaveFileEdit = async () => {
+    if (!editingFile) return
+
+    if (!editFileName || !editFileUrl || !editFileDescription) {
+      toast({
+        title: "Erro",
+        description: "Por favor, preencha todos os campos obrigatórios.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsEditing(true)
+
+    try {
+      const response = await fetch(`/api/files/${editingFile.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: editFileName,
+          description: editFileDescription,
+          access: editFileAccess,
+          url: editFileUrl,
+          imageUrl: editImageUrl || null,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || `Erro ao atualizar arquivo: ${response.status}`)
+      }
+
+      // Atualizar a lista de arquivos
+      fetchFiles()
+
+      // Fechar o diálogo
+      setIsEditDialogOpen(false)
+      setEditingFile(null)
+
+      toast({
+        title: "Arquivo atualizado",
+        description: `O arquivo "${editFileName}" foi atualizado com sucesso.`,
+      })
+    } catch (error) {
+      console.error("Erro ao atualizar arquivo:", error)
+      toast({
+        title: "Erro",
+        description: `Não foi possível atualizar o arquivo: ${
+          error instanceof Error ? error.message : "Erro desconhecido"
+        }`,
+        variant: "destructive",
+      })
+    } finally {
+      setIsEditing(false)
     }
   }
 
@@ -669,6 +769,9 @@ export default function AdminDashboardPage() {
                               <TableCell>{file.downloads}</TableCell>
                               <TableCell className="text-right">
                                 <div className="flex justify-end gap-2">
+                                  <Button variant="outline" size="sm" onClick={() => handleEditFile(file)}>
+                                    <Pencil className="h-4 w-4 mr-2" /> Editar
+                                  </Button>
                                   <a href={file.url} target="_blank" rel="noopener noreferrer">
                                     <Button variant="ghost" size="sm">
                                       <Download className="h-4 w-4 mr-2" /> Download
@@ -915,6 +1018,140 @@ export default function AdminDashboardPage() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Modal de Edição de Arquivo */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Pencil className="h-5 w-5" /> Editar Arquivo
+            </DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-file-name">Nome do Arquivo</Label>
+              <Input
+                id="edit-file-name"
+                value={editFileName}
+                onChange={(e) => setEditFileName(e.target.value)}
+                placeholder="exemplo.zip"
+                disabled={isEditing}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-file-url">URL do Arquivo</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="edit-file-url"
+                  value={editFileUrl}
+                  onChange={(e) => setEditFileUrl(e.target.value)}
+                  placeholder="https://exemplo.com/arquivo.zip"
+                  disabled={isEditing}
+                  required
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => window.open("https://www.mediafire.com/", "_blank")}
+                  title="Upload para MediaFire"
+                >
+                  <LinkIcon className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-image-url">URL da Imagem de Capa (opcional)</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="edit-image-url"
+                  value={editImageUrl}
+                  onChange={(e) => setEditImageUrl(e.target.value)}
+                  placeholder="https://exemplo.com/imagem.jpg"
+                  disabled={isEditing}
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={handleEditPreviewImage}
+                  title="Visualizar imagem"
+                >
+                  <ImageIcon className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            {editPreviewUrl && (
+              <div className="relative w-full aspect-video bg-slate-100 rounded-md overflow-hidden">
+                <img
+                  src={editPreviewUrl || "/placeholder.svg"}
+                  alt="Preview"
+                  className="w-full h-full object-cover"
+                  onError={() => {
+                    toast({
+                      title: "Erro",
+                      description: "Não foi possível carregar a imagem. Verifique a URL.",
+                      variant: "destructive",
+                    })
+                    setEditPreviewUrl(null)
+                  }}
+                />
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-file-description">Descrição</Label>
+              <Textarea
+                id="edit-file-description"
+                placeholder="Descreva o conteúdo do arquivo..."
+                value={editFileDescription}
+                onChange={(e) => setEditFileDescription(e.target.value)}
+                disabled={isEditing}
+                required
+                className="min-h-[120px]"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-file-access">Tipo de Acesso</Label>
+              <Select
+                value={editFileAccess}
+                onValueChange={(value: "free" | "apoiador") => setEditFileAccess(value)}
+                disabled={isEditing}
+              >
+                <SelectTrigger id="edit-file-access">
+                  <SelectValue placeholder="Selecione o tipo de acesso" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="free">Free (Todos os usuários)</SelectItem>
+                  <SelectItem value="apoiador">Apoiadores (Acesso exclusivo)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} disabled={isEditing}>
+              <X className="h-4 w-4 mr-2" /> Cancelar
+            </Button>
+            <Button onClick={handleSaveFileEdit} disabled={isEditing}>
+              {isEditing ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-t-transparent border-white rounded-full animate-spin mr-2"></div>{" "}
+                  Salvando...
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4 mr-2" /> Salvar Alterações
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }

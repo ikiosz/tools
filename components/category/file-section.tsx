@@ -27,6 +27,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
+import { useTheme } from "next-themes"
 
 // Tipo para os arquivos
 type UploadedFile = {
@@ -45,6 +46,7 @@ type UploadedFile = {
 export function FileSection() {
   const router = useRouter()
   const { toast } = useToast()
+  const { theme } = useTheme()
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [activeTab, setActiveTab] = useState("all")
@@ -53,10 +55,16 @@ export function FileSection() {
   const { data: session, status } = useSession()
   const user = session?.user
   const [selectedFile, setSelectedFile] = useState<UploadedFile | null>(null)
+  const [mounted, setMounted] = useState(false)
 
   // Estados para paginação
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(12)
+
+  // Verificar se o componente está montado para evitar problemas de hidratação
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     // Resetar para a primeira página quando mudar a aba ou o termo de busca
@@ -223,7 +231,7 @@ export function FileSection() {
           size="icon"
           onClick={() => goToPage(1)}
           disabled={currentPage === 1}
-          className="bg-slate-800 border-slate-700 hover:bg-slate-700 hover:text-white"
+          className="dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white"
         >
           <ChevronsLeft className="h-4 w-4" />
         </Button>
@@ -232,7 +240,7 @@ export function FileSection() {
           size="icon"
           onClick={() => goToPage(currentPage - 1)}
           disabled={currentPage === 1}
-          className="bg-slate-800 border-slate-700 hover:bg-slate-700 hover:text-white"
+          className="dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white"
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
@@ -244,7 +252,7 @@ export function FileSection() {
           size="icon"
           onClick={() => goToPage(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="bg-slate-800 border-slate-700 hover:bg-slate-700 hover:text-white"
+          className="dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white"
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
@@ -253,7 +261,7 @@ export function FileSection() {
           size="icon"
           onClick={() => goToPage(totalPages)}
           disabled={currentPage === totalPages}
-          className="bg-slate-800 border-slate-700 hover:bg-slate-700 hover:text-white"
+          className="dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white"
         >
           <ChevronsRight className="h-4 w-4" />
         </Button>
@@ -283,7 +291,7 @@ export function FileSection() {
           className={
             currentPage === i
               ? "bg-blue-600 hover:bg-blue-700 text-white"
-              : "bg-slate-800 border-slate-700 hover:bg-slate-700 hover:text-white"
+              : "dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white"
           }
         >
           {i}
@@ -309,14 +317,14 @@ export function FileSection() {
         <Input
           type="search"
           placeholder="Buscar arquivos..."
-          className="pl-8 bg-slate-900/50 border-slate-700 focus:border-blue-500 transition-all"
+          className="pl-8 dark:bg-slate-900/50 dark:border-slate-700 focus:border-blue-500 transition-all"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
       </div>
 
       <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-3 mb-8 bg-slate-900/50">
+        <TabsList className="grid w-full grid-cols-3 mb-8 dark:bg-slate-900/50 bg-gray-100">
           <TabsTrigger value="all" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
             Todos
           </TabsTrigger>
@@ -330,7 +338,7 @@ export function FileSection() {
 
         <TabsContent value={activeTab}>
           {/* Informação sobre resultados e paginação */}
-          <div className="flex justify-between items-center mb-4 text-sm text-slate-400">
+          <div className="flex justify-between items-center mb-4 text-sm text-slate-500 dark:text-slate-400">
             <div>
               Mostrando {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredFiles.length)} de{" "}
               {filteredFiles.length} arquivos
@@ -343,7 +351,7 @@ export function FileSection() {
                   setItemsPerPage(Number(e.target.value))
                   setCurrentPage(1)
                 }}
-                className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-sm"
+                className="bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded px-2 py-1 text-sm"
               >
                 <option value={12}>12</option>
                 <option value={24}>24</option>
@@ -359,9 +367,9 @@ export function FileSection() {
               currentItems.map((file) => (
                 <Card
                   key={file.id}
-                  className="overflow-hidden border-slate-700 bg-slate-900/50 hover:border-blue-500 transition-all duration-300 group"
+                  className="overflow-hidden border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 hover:border-blue-500 transition-all duration-300 group"
                 >
-                  <div className="aspect-video relative bg-slate-800 flex items-center justify-center overflow-hidden group-hover:brightness-110 transition-all">
+                  <div className="aspect-video relative bg-gray-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden group-hover:brightness-110 transition-all">
                     {file.image_url ? (
                       <img
                         src={file.image_url || "/placeholder.svg"}
@@ -386,17 +394,20 @@ export function FileSection() {
                           <Crown className="h-3 w-3 mr-1" /> Apoiador
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="bg-green-950/20 text-green-500 border-green-800 shrink-0">
+                        <Badge
+                          variant="outline"
+                          className="bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-500 border-green-300 dark:border-green-800 shrink-0"
+                        >
                           Free
                         </Badge>
                       )}
                     </div>
-                    <CardDescription className="text-xs line-clamp-1 text-slate-400">
+                    <CardDescription className="text-xs line-clamp-1 text-gray-500 dark:text-slate-400">
                       {file.description}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="p-3 pt-0">
-                    <div className="flex justify-between text-xs text-slate-400">
+                    <div className="flex justify-between text-xs text-gray-500 dark:text-slate-400">
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" /> {formatDate(file.created_at || file.upload_date)}
                       </span>
@@ -424,7 +435,7 @@ export function FileSection() {
                         }
                         className={`flex-1 py-2 px-3 flex items-center justify-center text-sm font-medium transition-colors ${
                           file.access === "apoiador" && (!user || !user.is_premium)
-                            ? "bg-slate-700 text-slate-400 cursor-not-allowed"
+                            ? "bg-gray-300 dark:bg-slate-700 text-gray-500 dark:text-slate-400 cursor-not-allowed"
                             : downloadingFiles.includes(file.id.toString())
                               ? "bg-blue-800 text-white"
                               : "bg-green-600 hover:bg-green-700 text-white"
@@ -451,9 +462,9 @@ export function FileSection() {
               ))
             ) : (
               <div className="col-span-full flex flex-col items-center justify-center py-12">
-                <FileText className="h-16 w-16 text-slate-500 mb-4" />
+                <FileText className="h-16 w-16 text-gray-400 dark:text-slate-500 mb-4" />
                 <h3 className="text-xl font-medium mb-2">Nenhum arquivo encontrado</h3>
-                <p className="text-muted-foreground text-center">
+                <p className="text-gray-500 dark:text-muted-foreground text-center">
                   Não encontramos arquivos correspondentes à sua pesquisa.
                 </p>
               </div>
@@ -465,18 +476,21 @@ export function FileSection() {
         </TabsContent>
       </Tabs>
 
-      {/* Modal de detalhes do arquivo */}
+      {/* Modal de detalhes do arquivo - Mantendo o visual anterior mas corrigindo a responsividade */}
       <Dialog open={!!selectedFile} onOpenChange={(open) => !open && setSelectedFile(null)}>
-        <DialogContent className="sm:max-w-lg bg-slate-900 border-slate-700 text-white">
+        <DialogContent className="sm:max-w-md md:max-w-lg bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between text-xl">
-              <span className="text-white">{selectedFile?.name}</span>
+              <span className="text-gray-900 dark:text-white">{selectedFile?.name}</span>
               {selectedFile?.access === "apoiador" ? (
                 <Badge className="bg-amber-600 text-white">
                   <Crown className="h-3 w-3 mr-1" /> Apoiador
                 </Badge>
               ) : (
-                <Badge variant="outline" className="bg-green-950/20 text-green-500 border-green-800">
+                <Badge
+                  variant="outline"
+                  className="bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-500 border-green-300 dark:border-green-800"
+                >
                   Free
                 </Badge>
               )}
@@ -486,7 +500,7 @@ export function FileSection() {
           {selectedFile && (
             <div className="grid gap-6">
               {selectedFile.image_url ? (
-                <div className="aspect-video bg-slate-800 rounded-md overflow-hidden">
+                <div className="aspect-video bg-gray-100 dark:bg-slate-800 rounded-md overflow-hidden">
                   <img
                     src={selectedFile.image_url || "/placeholder.svg"}
                     alt={selectedFile.name}
@@ -501,48 +515,54 @@ export function FileSection() {
                   />
                 </div>
               ) : (
-                <div className="aspect-video bg-slate-800 rounded-md overflow-hidden flex items-center justify-center p-12">
+                <div className="aspect-video bg-gray-100 dark:bg-slate-800 rounded-md overflow-hidden flex items-center justify-center p-12">
                   {getFileIcon(selectedFile)}
                 </div>
               )}
 
-              <div className="bg-slate-800/50 p-4 rounded-lg">
-                <h4 className="text-sm font-medium mb-2 text-blue-400 flex items-center gap-2">
+              <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-lg">
+                <h4 className="text-sm font-medium mb-2 text-blue-600 dark:text-blue-400 flex items-center gap-2">
                   <FileText className="h-4 w-4" /> Descrição:
                 </h4>
-                <p className="text-sm text-slate-300 whitespace-pre-wrap">{selectedFile.description}</p>
+                <div className="text-sm text-gray-700 dark:text-slate-300 max-h-[200px] overflow-y-auto pr-2 custom-scrollbar">
+                  {selectedFile.description.split("\n").map((line, i) => (
+                    <p key={i} className="mb-1">
+                      {line}
+                    </p>
+                  ))}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-slate-800/50 p-4 rounded-lg">
-                  <h4 className="text-sm font-medium mb-2 text-blue-400 flex items-center gap-2">
+                <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-lg">
+                  <h4 className="text-sm font-medium mb-2 text-blue-600 dark:text-blue-400 flex items-center gap-2">
                     <FileType className="h-4 w-4" /> Tipo:
                   </h4>
-                  <p className="text-sm text-slate-300 capitalize">{selectedFile.type}</p>
+                  <p className="text-sm text-gray-700 dark:text-slate-300 capitalize">{selectedFile.type}</p>
                 </div>
-                <div className="bg-slate-800/50 p-4 rounded-lg">
-                  <h4 className="text-sm font-medium mb-2 text-blue-400 flex items-center gap-2">
+                <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-lg">
+                  <h4 className="text-sm font-medium mb-2 text-blue-600 dark:text-blue-400 flex items-center gap-2">
                     <Hash className="h-4 w-4" /> Downloads:
                   </h4>
-                  <p className="text-sm text-slate-300">{selectedFile.downloads}</p>
+                  <p className="text-sm text-gray-700 dark:text-slate-300">{selectedFile.downloads}</p>
                 </div>
-                <div className="bg-slate-800/50 p-4 rounded-lg">
-                  <h4 className="text-sm font-medium mb-2 text-blue-400 flex items-center gap-2">
+                <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-lg">
+                  <h4 className="text-sm font-medium mb-2 text-blue-600 dark:text-blue-400 flex items-center gap-2">
                     <Calendar className="h-4 w-4" /> Data de envio:
                   </h4>
-                  <p className="text-sm text-slate-300">
+                  <p className="text-sm text-gray-700 dark:text-slate-300">
                     {formatDate(selectedFile.created_at || selectedFile.upload_date)}
                   </p>
                 </div>
-                <div className="bg-slate-800/50 p-4 rounded-lg">
-                  <h4 className="text-sm font-medium mb-2 text-blue-400 flex items-center gap-2">
+                <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-lg">
+                  <h4 className="text-sm font-medium mb-2 text-blue-600 dark:text-blue-400 flex items-center gap-2">
                     <Crown className="h-4 w-4" /> Acesso:
                   </h4>
-                  <p className="text-sm text-slate-300 capitalize">{selectedFile.access}</p>
+                  <p className="text-sm text-gray-700 dark:text-slate-300 capitalize">{selectedFile.access}</p>
                 </div>
               </div>
 
-              <Separator className="bg-slate-700" />
+              <Separator className="bg-gray-200 dark:bg-slate-700" />
 
               <DialogFooter>
                 <Button
@@ -576,14 +596,14 @@ export function FileSection() {
       </Dialog>
 
       {!user?.is_premium && (
-        <Card className="mt-8 border-amber-800 bg-amber-950/20">
+        <Card className="mt-8 border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Crown className="h-5 w-5 text-amber-500" /> Torne-se um Apoiador
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="mb-4">
+            <p className="mb-4 text-gray-700 dark:text-white">
               Torne-se um apoiador para ter acesso a todos os arquivos exclusivos, incluindo scripts, mapas
               personalizados e muito mais!
             </p>
@@ -595,6 +615,23 @@ export function FileSection() {
           </CardFooter>
         </Card>
       )}
+
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: ${theme === "dark" ? "rgba(0, 0, 0, 0.2)" : "rgba(0, 0, 0, 0.05)"};
+          border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: ${theme === "dark" ? "rgba(255, 255, 255, 0.2)" : "rgba(0, 0, 0, 0.2)"};
+          border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: ${theme === "dark" ? "rgba(255, 255, 255, 0.3)" : "rgba(0, 0, 0, 0.3)"};
+        }
+      `}</style>
     </div>
   )
 }
