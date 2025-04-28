@@ -36,6 +36,63 @@ const CORS_PROXIES = [
   "https://api.allorigins.win/raw?url=",
 ]
 
+// Função para formatar números com zero à esquerda
+const formatNumber = (num: number): string => {
+  return num < 10 ? `0${num}` : `${num}`
+}
+
+// Substituir a função formatYamlNumbers existente por esta versão melhorada
+const formatYamlNumbers = (data: any): any => {
+  if (!data) return data
+
+  // Se for um array, processar cada item
+  if (Array.isArray(data)) {
+    return data.map((item) => formatYamlNumbers(item))
+  }
+
+  // Se for um objeto, processar cada propriedade
+  if (typeof data === "object") {
+    const result = { ...data }
+
+    // Lista de campos que devem ter números formatados com zero à frente
+    const fieldsToFormat = [
+      "Id",
+      "AttackRange",
+      "SkillRange",
+      "ChaseRange",
+      "ElementLevel",
+      "Ai",
+      "Level",
+      "Size",
+      "Race",
+      "Element",
+    ]
+
+    for (const key in result) {
+      if (fieldsToFormat.includes(key) && typeof result[key] === "number" && result[key] >= 1 && result[key] <= 9) {
+        // Manter como número, será formatado posteriormente
+        result[key] = result[key]
+      } else {
+        // Processar recursivamente
+        result[key] = formatYamlNumbers(result[key])
+      }
+    }
+
+    return result
+  }
+
+  return data
+}
+
+// Função para formatar hora com zeros à esquerda
+const formatTime = (): string => {
+  const now = new Date()
+  const hours = formatNumber(now.getHours())
+  const minutes = formatNumber(now.getMinutes())
+  const seconds = formatNumber(now.getSeconds())
+  return `${hours}:${minutes}:${seconds}`
+}
+
 export function MobDbTranslator() {
   const { toast } = useToast()
   const [yamlContent, setYamlContent] = useState<string>("")
@@ -185,7 +242,7 @@ export function MobDbTranslator() {
   }, [])
 
   const addLog = (message: string) => {
-    setLogs((prev) => [...prev, `[${new Date().toLocaleTimeString()}] ${message}`])
+    setLogs((prev) => [...prev, `[${formatTime()}] ${message}`])
   }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -583,12 +640,38 @@ export function MobDbTranslator() {
         await new Promise((resolve) => setTimeout(resolve, requestDelay))
       }
 
-      // Converter de volta para YAML
-      addLog("Convertendo dados traduzidos de volta para YAML...")
+      // Formatar números e converter de volta para YAML
+      addLog("Formatando números e convertendo dados traduzidos de volta para YAML...")
       let newYamlContent
       try {
-        newYamlContent = window.jsyaml.dump(parsedData, { indent: 2 })
-        addLog("Conversão para YAML concluída com sucesso")
+        // Primeiro aplicar a formatação para processar estruturas aninhadas
+        const formattedData = formatYamlNumbers(parsedData)
+
+        // Converter para YAML
+        let yamlString = window.jsyaml.dump(formattedData, { indent: 2 })
+
+        // Usar expressões regulares para substituir números de 1 a 9 nos campos específicos
+        const fieldsToFormat = [
+          "Id:",
+          "AttackRange:",
+          "SkillRange:",
+          "ChaseRange:",
+          "ElementLevel:",
+          "Ai:",
+          "Level:",
+          "Size:",
+          "Race:",
+          "Element:",
+        ]
+
+        // Criar um padrão regex que corresponda a qualquer um dos campos seguido por um espaço e um único dígito
+        const pattern = new RegExp(`(${fieldsToFormat.join("|")})\\s+(\\d)\\b`, "g")
+
+        // Substituir por campo + espaço + 0 + dígito
+        yamlString = yamlString.replace(pattern, "$1 0$2")
+
+        newYamlContent = yamlString
+        addLog("Formatação e conversão para YAML concluídas com sucesso")
       } catch (yamlError) {
         throw new Error(
           `Erro ao converter para YAML: ${yamlError instanceof Error ? yamlError.message : String(yamlError)}`,
