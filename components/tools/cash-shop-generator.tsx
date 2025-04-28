@@ -6,7 +6,6 @@ import { useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -856,15 +855,9 @@ Body:
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="border rounded-md p-1 bg-muted/30">
-                    <ScrollArea className="h-[300px] sm:h-[400px]">
-                      <Textarea
-                        className="font-mono text-sm whitespace-pre resize-none bg-transparent border-0 focus-visible:ring-0 p-2"
-                        value={generatedYaml}
-                        readOnly
-                      />
-                    </ScrollArea>
-                  </div>
+                  <ScrollArea className="h-[400px] bg-[#0f1729] text-white rounded-md">
+                    <pre className="font-mono text-sm p-4 whitespace-pre-wrap">{generatedYaml}</pre>
+                  </ScrollArea>
 
                   <div className="p-4 border rounded-md bg-muted/30">
                     <h4 className="font-medium mb-2 flex items-center">
