@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { useTheme } from "next-themes"
 
 type MobDrop = {
   item: string
@@ -26,6 +27,7 @@ type MvpDrop = {
 
 export function MobDbGenerator() {
   const { toast } = useToast()
+  const { theme } = useTheme()
   const [mobId, setMobId] = useState("1001")
   const [aegisName, setAegisName] = useState("CUSTOM_MOB")
   const [name, setName] = useState("Custom Mob")
@@ -234,8 +236,8 @@ export function MobDbGenerator() {
       <div className="space-y-4">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center">
-            <div className="mr-2 p-2 rounded-full bg-orange-600/20">
-              <div className="h-8 w-8 text-orange-600">
+            <div className="mr-2 p-2 rounded-full bg-orange-100 dark:bg-orange-600/20">
+              <div className="h-8 w-8 text-orange-600 dark:text-orange-500">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -251,7 +253,7 @@ export function MobDbGenerator() {
                 </svg>
               </div>
             </div>
-            <h2 className="text-xl font-bold">YAML Gerado</h2>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">YAML Gerado</h2>
           </div>
           <Button variant="outline" onClick={closeOutput}>
             Voltar
@@ -259,8 +261,8 @@ export function MobDbGenerator() {
         </div>
 
         <ScrollArea className="h-[400px]">
-          <div className="bg-slate-900 rounded-md p-4">
-            <pre className="text-sm text-slate-100 font-mono whitespace-pre-wrap">{generatedYaml}</pre>
+          <div className="bg-slate-100 dark:bg-slate-900 rounded-md p-4 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700">
+            <pre className="text-sm whitespace-pre-wrap">{generatedYaml}</pre>
           </div>
         </ScrollArea>
 
@@ -640,7 +642,7 @@ export function MobDbGenerator() {
           <ScrollArea className="h-[300px] pr-4">
             <div className="space-y-2">
               {drops.map((drop, index) => (
-                <Card key={index} className="bg-slate-800 border-slate-700">
+                <Card key={index} className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
                   <CardContent className="pt-4 pb-4">
                     <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
                       <div>
@@ -709,7 +711,7 @@ export function MobDbGenerator() {
           <ScrollArea className="h-[200px] pr-4">
             <div className="space-y-2">
               {mvpDrops.map((drop, index) => (
-                <Card key={index} className="bg-slate-800 border-slate-700">
+                <Card key={index} className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
                   <CardContent className="pt-4 pb-4">
                     <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
                       <div>

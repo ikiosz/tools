@@ -223,8 +223,8 @@ export function ItemDbGenerator() {
         <div className="space-y-4">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center">
-              <div className="mr-2 p-2 rounded-full bg-orange-600/20">
-                <div className="h-8 w-8 text-orange-600">
+              <div className="mr-2 p-2 rounded-full bg-orange-100 dark:bg-orange-600/20">
+                <div className="h-8 w-8 text-orange-600 dark:text-orange-500">
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"
@@ -240,24 +240,30 @@ export function ItemDbGenerator() {
                   </svg>
                 </div>
               </div>
-              <h2 className="text-xl font-bold">YAML Gerado</h2>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">YAML Gerado</h2>
             </div>
-            <Button variant="outline" onClick={closeOutput}>
+            <Button variant="outline" onClick={closeOutput} className="border-slate-200 dark:border-slate-700">
               Voltar
             </Button>
           </div>
 
           <ScrollArea className="h-[400px]">
-            <div className="bg-slate-900 rounded-md p-4">
-              <pre className="text-sm text-slate-100 font-mono whitespace-pre-wrap">{generatedYaml}</pre>
+            <div className="bg-slate-50 dark:bg-slate-900 rounded-md p-4 border border-slate-200 dark:border-slate-700">
+              <pre className="text-sm text-slate-800 dark:text-slate-100 font-mono whitespace-pre-wrap">
+                {generatedYaml}
+              </pre>
             </div>
           </ScrollArea>
 
           <div className="flex gap-2">
-            <Button variant="outline" onClick={copyToClipboard} className="flex-1">
+            <Button
+              variant="outline"
+              onClick={copyToClipboard}
+              className="flex-1 border-slate-200 dark:border-slate-700"
+            >
               <Copy className="h-4 w-4 mr-2" /> Copiar
             </Button>
-            <Button variant="outline" onClick={downloadYaml} className="flex-1">
+            <Button variant="outline" onClick={downloadYaml} className="flex-1 border-slate-200 dark:border-slate-700">
               <FileDown className="h-4 w-4 mr-2" /> Baixar
             </Button>
           </div>
@@ -523,23 +529,25 @@ export function ItemDbGenerator() {
           </TabsContent>
 
           <TabsContent value="flags" className="space-y-4">
-            <Card className="bg-slate-800 border-slate-700">
+            <Card className="bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">
               <CardContent className="pt-6">
-                <h3 className="text-lg font-medium mb-4">Flags</h3>
+                <h3 className="text-lg font-medium mb-4 text-slate-900 dark:text-white">Flags</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {Object.entries(flags).map(([flag, value]) => (
                     <div key={flag} className="flex items-center space-x-2">
                       <Switch id={`flag-${flag}`} checked={value} onCheckedChange={() => toggleFlag(flag)} />
-                      <Label htmlFor={`flag-${flag}`}>{flag}</Label>
+                      <Label htmlFor={`flag-${flag}`} className="text-slate-700 dark:text-slate-300">
+                        {flag}
+                      </Label>
                     </div>
                   ))}
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-slate-800 border-slate-700">
+            <Card className="bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">
               <CardContent className="pt-6">
-                <h3 className="text-lg font-medium mb-4">Restrições de Comércio</h3>
+                <h3 className="text-lg font-medium mb-4 text-slate-900 dark:text-white">Restrições de Comércio</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {Object.entries(trade).map(([restriction, value]) => (
                     <div key={restriction} className="flex items-center space-x-2">
@@ -548,7 +556,9 @@ export function ItemDbGenerator() {
                         checked={value}
                         onCheckedChange={() => toggleTrade(restriction)}
                       />
-                      <Label htmlFor={`trade-${restriction}`}>{restriction}</Label>
+                      <Label htmlFor={`trade-${restriction}`} className="text-slate-700 dark:text-slate-300">
+                        {restriction}
+                      </Label>
                     </div>
                   ))}
                 </div>
