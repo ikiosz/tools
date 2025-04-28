@@ -9,10 +9,11 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { AlertCircle, Download, FileUp, Loader2, CheckCircle2, WifiOff } from "lucide-react"
+import { AlertCircle, Download, FileUp, Loader2, CheckCircle2, WifiOff, Server } from "lucide-react"
 import { Progress } from "@/components/ui/progress"
 import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
+import { Switch } from "@/components/ui/switch"
 
 // Define a type for the window with jsyaml
 declare global {
@@ -50,7 +51,10 @@ export function MobDbTranslator() {
   const [success, setSuccess] = useState<boolean>(false)
   const [logs, setLogs] = useState<string[]>([])
   const [yamlLoaded, setYamlLoaded] = useState<boolean>(false)
+  const [useInternalProxy, setUseInternalProxy] = useState<boolean>(true)
+  const [useExternalProxy, setUseExternalProxy] = useState<boolean>(false)
   const [selectedProxy, setSelectedProxy] = useState<string | null>(null)
+  const [requestDelay, setRequestDelay] = useState<number>(300)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Load js-yaml from CDN
@@ -162,6 +166,22 @@ export function MobDbTranslator() {
       setApiKey(savedApiKey)
       addLog("Chave da API carregada do armazenamento local")
     }
+
+    // Carregar configurações de proxy
+    const savedUseInternalProxy = localStorage.getItem("useInternalProxy")
+    if (savedUseInternalProxy !== null) {
+      setUseInternalProxy(savedUseInternalProxy === "true")
+    }
+
+    const savedUseExternalProxy = localStorage.getItem("useExternalProxy")
+    if (savedUseExternalProxy !== null) {
+      setUseExternalProxy(savedUseExternalProxy === "true")
+    }
+
+    const savedRequestDelay = localStorage.getItem("requestDelay")
+    if (savedRequestDelay !== null) {
+      setRequestDelay(Number.parseInt(savedRequestDelay))
+    }
   }, [])
 
   const addLog = (message: string) => {
@@ -209,10 +229,21 @@ export function MobDbTranslator() {
     reader.readAsText(file)
   }
 
-  // Função para testar um proxy específico
-  const testProxy = async (proxyUrl: string, testMonsterId: number): Promise<Response | null> => {
+  // Função para usar o proxy interno (API route do Next.js)
+  const fetchWithInternalProxy = async (monsterId: number): Promise<Response> => {
+    const url = `/api/proxy/divine-pride?endpoint=Monster/${monsterId}&apiKey=${apiKey}&language=${language}`
+    return fetch(url, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+    })
+  }
+
+  // Função para testar um proxy externo específico
+  const testExternalProxy = async (proxyUrl: string, testMonsterId: number): Promise<Response | null> => {
     try {
-      addLog(`Testando proxy: ${proxyUrl}`)
+      addLog(`Testando proxy externo: ${proxyUrl}`)
       const apiUrl = encodeURIComponent(
         `https://www.divine-pride.net/api/database/Monster/${testMonsterId}?apiKey=${apiKey}`,
       )
@@ -221,7 +252,6 @@ export function MobDbTranslator() {
         headers: {
           Accept: "application/json",
         },
-        // Importante: não definir mode: 'cors' aqui, deixar o navegador decidir
       })
       return response
     } catch (error) {
@@ -230,14 +260,14 @@ export function MobDbTranslator() {
     }
   }
 
-  // Função para testar todos os proxies e encontrar um que funcione
-  const findWorkingProxy = async (
+  // Função para testar todos os proxies externos e encontrar um que funcione
+  const findWorkingExternalProxy = async (
     testMonsterId: number,
   ): Promise<{ proxy: string | null; response: Response | null }> => {
     for (const proxy of CORS_PROXIES) {
-      const response = await testProxy(proxy, testMonsterId)
+      const response = await testExternalProxy(proxy, testMonsterId)
       if (response && response.ok) {
-        addLog(`✅ Proxy funcionando: ${proxy}`)
+        addLog(`✅ Proxy externo funcionando: ${proxy}`)
         return { proxy, response }
       }
     }
@@ -261,52 +291,88 @@ export function MobDbTranslator() {
     try {
       // Usar um ID de monstro conhecido para teste (Poring = 1002)
       const testMonsterId = 1002
+      let response: Response | null = null
+      let proxyUsed: string | null = null
 
-      // Primeiro, tente uma conexão direta (pode falhar devido a CORS)
-      try {
-        addLog("Tentando conexão direta com a API...")
-        const directResponse = await fetch(
-          `https://www.divine-pride.net/api/database/Monster/${testMonsterId}?apiKey=${apiKey}`,
-          {
-            method: "GET",
-            headers: {
-              Accept: "application/json",
-            },
-            // Importante: não definir mode: 'cors' aqui
-          },
-        )
+      // Salvar configurações
+      localStorage.setItem("useInternalProxy", useInternalProxy.toString())
+      localStorage.setItem("useExternalProxy", useExternalProxy.toString())
+      localStorage.setItem("requestDelay", requestDelay.toString())
 
-        if (directResponse.ok) {
-          const data = await directResponse.json()
-          setApiStatus("online")
-          setSelectedProxy(null)
-          addLog(`✅ Conexão direta com a API bem-sucedida! Nome do monstro teste: ${data.name || "N/A"}`)
-          toast({
-            title: "Sucesso",
-            description: "Conexão direta com a API Divine Pride estabelecida com sucesso!",
-          })
-          return
-        } else {
-          addLog(`⚠️ Conexão direta falhou: ${directResponse.status} ${directResponse.statusText}`)
+      // 1. Tentar com proxy interno se habilitado
+      if (useInternalProxy) {
+        try {
+          addLog("Tentando conexão via proxy interno...")
+          response = await fetchWithInternalProxy(testMonsterId)
+
+          if (response.ok) {
+            proxyUsed = "interno"
+            addLog("✅ Conexão via proxy interno bem-sucedida!")
+          } else {
+            const errorData = await response.json()
+            addLog(`⚠️ Proxy interno falhou: ${errorData.error || response.statusText}`)
+          }
+        } catch (internalProxyError) {
+          addLog(
+            `⚠️ Erro ao usar proxy interno: ${internalProxyError instanceof Error ? internalProxyError.message : String(internalProxyError)}`,
+          )
         }
-      } catch (directError) {
-        // Capturar erro de conexão direta (provavelmente CORS)
-        addLog(`⚠️ Erro na conexão direta: ${directError instanceof Error ? directError.message : String(directError)}`)
-        console.error("Erro na conexão direta:", directError)
       }
 
-      // Se a conexão direta falhar, tente com proxies
-      addLog("Tentando conexão via proxies CORS...")
-      const { proxy, response } = await findWorkingProxy(testMonsterId)
+      // 2. Tentar conexão direta se não estiver usando proxy interno ou se o proxy interno falhou
+      if (!proxyUsed && !useInternalProxy) {
+        try {
+          addLog("Tentando conexão direta com a API...")
+          const directResponse = await fetch(
+            `https://www.divine-pride.net/api/database/Monster/${testMonsterId}?apiKey=${apiKey}`,
+            {
+              method: "GET",
+              headers: {
+                Accept: "application/json",
+              },
+            },
+          )
 
-      if (proxy && response) {
+          if (directResponse.ok) {
+            response = directResponse
+            proxyUsed = null
+            addLog("✅ Conexão direta com a API bem-sucedida!")
+          } else {
+            addLog(`⚠️ Conexão direta falhou: ${directResponse.status} ${directResponse.statusText}`)
+          }
+        } catch (directError) {
+          addLog(
+            `⚠️ Erro na conexão direta: ${directError instanceof Error ? directError.message : String(directError)}`,
+          )
+        }
+      }
+
+      // 3. Tentar com proxies externos se habilitado e as tentativas anteriores falharam
+      if (!response && useExternalProxy) {
+        addLog("Tentando conexão via proxies externos...")
+        const { proxy, response: externalResponse } = await findWorkingExternalProxy(testMonsterId)
+
+        if (proxy && externalResponse) {
+          response = externalResponse
+          proxyUsed = proxy
+          addLog(`✅ Conexão via proxy externo ${proxy} bem-sucedida!`)
+        } else {
+          addLog("❌ Todos os proxies externos falharam")
+        }
+      }
+
+      // Verificar resultado final
+      if (response && response.ok) {
         const data = await response.json()
         setApiStatus("online")
-        setSelectedProxy(proxy)
-        addLog(`✅ Conexão via proxy ${proxy} bem-sucedida! Nome do monstro teste: ${data.name || "N/A"}`)
+        setSelectedProxy(proxyUsed)
+
+        addLog(`✅ Conexão com a API bem-sucedida! Nome do monstro teste: ${data.name || "N/A"}`)
         toast({
           title: "Sucesso",
-          description: `Conexão com a API Divine Pride estabelecida via proxy!`,
+          description: proxyUsed
+            ? `Conexão com a API Divine Pride estabelecida via proxy ${proxyUsed === "interno" ? "interno" : "externo"}!`
+            : "Conexão direta com a API Divine Pride estabelecida com sucesso!",
         })
       } else {
         setApiStatus("offline")
@@ -333,6 +399,47 @@ export function MobDbTranslator() {
     }
   }
 
+  // Função para buscar dados de um monstro usando o método selecionado
+  const fetchMonsterData = async (monsterId: number): Promise<any> => {
+    try {
+      let response: Response | null = null
+
+      // 1. Usar proxy interno se selecionado
+      if (useInternalProxy) {
+        response = await fetchWithInternalProxy(monsterId)
+      }
+      // 2. Usar conexão direta se não estiver usando proxy interno
+      else if (!useExternalProxy) {
+        response = await fetch(`https://www.divine-pride.net/api/database/Monster/${monsterId}?apiKey=${apiKey}`, {
+          headers: {
+            Accept: "application/json",
+            "Accept-Language": language,
+          },
+        })
+      }
+      // 3. Usar proxy externo se selecionado
+      else if (useExternalProxy && selectedProxy) {
+        const apiUrl = encodeURIComponent(
+          `https://www.divine-pride.net/api/database/Monster/${monsterId}?apiKey=${apiKey}`,
+        )
+        response = await fetch(`${selectedProxy}${apiUrl}`, {
+          headers: {
+            Accept: "application/json",
+            "Accept-Language": language,
+          },
+        })
+      }
+
+      if (!response || !response.ok) {
+        throw new Error(response ? `Status: ${response.status} ${response.statusText}` : "Falha na requisição")
+      }
+
+      return await response.json()
+    } catch (error) {
+      throw error
+    }
+  }
+
   const translateNames = async () => {
     if (!yamlContent) {
       setError("Por favor, carregue um arquivo YAML primeiro.")
@@ -346,6 +453,17 @@ export function MobDbTranslator() {
 
     if (!yamlLoaded || !window.jsyaml) {
       setError("O parser YAML ainda não foi carregado. Por favor, aguarde ou recarregue a página.")
+      return
+    }
+
+    // Verificar se temos um método de conexão válido
+    if (!useInternalProxy && !useExternalProxy && apiStatus !== "online") {
+      setError("Por favor, verifique a conexão com a API antes de traduzir.")
+      toast({
+        title: "Aviso",
+        description: "Clique em 'Verificar API' para testar a conexão antes de traduzir.",
+        variant: "default",
+      })
       return
     }
 
@@ -424,62 +542,31 @@ export function MobDbTranslator() {
       let successCount = 0
       let errorCount = 0
 
-      // Usar o proxy selecionado se disponível
-      const useProxy = !!selectedProxy
-
       for (const monster of monsters) {
         if (monster && monster.Id) {
           try {
             addLog(`Traduzindo: ${monster.Name || "Sem nome"} (ID: ${monster.Id})...`)
 
-            let response
-            if (useProxy) {
-              const apiUrl = encodeURIComponent(
-                `https://www.divine-pride.net/api/database/Monster/${monster.Id}?apiKey=${apiKey}`,
-              )
-              response = await fetch(`${selectedProxy}${apiUrl}`, {
-                headers: {
-                  Accept: "application/json",
-                  "Accept-Language": language,
-                },
-              })
-            } else {
-              response = await fetch(
-                `https://www.divine-pride.net/api/database/Monster/${monster.Id}?apiKey=${apiKey}`,
-                {
-                  headers: {
-                    Accept: "application/json",
-                    "Accept-Language": language,
-                  },
-                },
-              )
-            }
+            try {
+              const monsterData = await fetchMonsterData(monster.Id)
 
-            if (!response.ok) {
-              if (response.status === 429) {
-                addLog(`⚠️ Limite de requisições atingido para o monstro ID ${monster.Id}. Pulando...`)
+              if (monsterData && monsterData.name) {
+                const translatedName = monsterData.name
+                if (translatedName && translatedName !== monster.Name) {
+                  monster.Name = translatedName
+                  addLog(`✅ Traduzido: "${monster.Name}" → "${translatedName}"`)
+                  successCount++
+                } else {
+                  addLog(`ℹ️ Sem tradução disponível para: ${monster.Name}`)
+                }
               } else {
-                addLog(
-                  `⚠️ Erro ao buscar dados para o monstro ID ${monster.Id}: ${response.status} ${response.statusText}. Pulando...`,
-                )
+                addLog(`ℹ️ Dados incompletos para o monstro ID ${monster.Id}`)
               }
+            } catch (err) {
+              addLog(
+                `⚠️ Erro ao buscar dados para o monstro ID ${monster.Id}: ${err instanceof Error ? err.message : String(err)}`,
+              )
               errorCount++
-              continue
-            }
-
-            const monsterData = await response.json()
-
-            if (monsterData && monsterData.name) {
-              const translatedName = monsterData.name
-              if (translatedName && translatedName !== monster.Name) {
-                monster.Name = translatedName
-                addLog(`✅ Traduzido: "${monster.Name}" → "${translatedName}"`)
-                successCount++
-              } else {
-                addLog(`ℹ️ Sem tradução disponível para: ${monster.Name}`)
-              }
-            } else {
-              addLog(`ℹ️ Dados incompletos para o monstro ID ${monster.Id}`)
             }
           } catch (err) {
             addLog(
@@ -493,7 +580,7 @@ export function MobDbTranslator() {
         setProgress(Math.round((translatedCount / totalMonsters) * 100))
 
         // Adicionar um pequeno atraso para evitar sobrecarregar a API
-        await new Promise((resolve) => setTimeout(resolve, 300))
+        await new Promise((resolve) => setTimeout(resolve, requestDelay))
       }
 
       // Converter de volta para YAML
@@ -586,7 +673,7 @@ export function MobDbTranslator() {
         </Alert>
       )}
 
-      <Card className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
+      <Card className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-800">
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             Tradutor de Mob DB
@@ -595,7 +682,11 @@ export function MobDbTranslator() {
                 {apiStatus === "online" ? (
                   <span className="flex items-center">
                     <CheckCircle2 className="h-3 w-3 mr-1" /> API Online
-                    {selectedProxy && <span className="text-xs ml-1">(via proxy)</span>}
+                    {selectedProxy && (
+                      <span className="text-xs ml-1">
+                        {selectedProxy === "interno" ? "(proxy interno)" : "(proxy externo)"}
+                      </span>
+                    )}
                   </span>
                 ) : (
                   <span className="flex items-center">
@@ -671,6 +762,46 @@ export function MobDbTranslator() {
                   <SelectItem value="es">Espanhol</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="border rounded-md p-4 space-y-4">
+              <h3 className="text-sm font-medium flex items-center">
+                <Server className="h-4 w-4 mr-2" /> Configurações de Conexão
+              </h3>
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Switch id="use-internal-proxy" checked={useInternalProxy} onCheckedChange={setUseInternalProxy} />
+                  <Label htmlFor="use-internal-proxy">Usar proxy interno (recomendado)</Label>
+                </div>
+                <span className="text-xs text-muted-foreground">Mais estável em hospedagem</span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Switch id="use-external-proxy" checked={useExternalProxy} onCheckedChange={setUseExternalProxy} />
+                  <Label htmlFor="use-external-proxy">Usar proxy externo (alternativa)</Label>
+                </div>
+                <span className="text-xs text-muted-foreground">Pode ser mais lento</span>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="request-delay">Intervalo entre requisições (ms)</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="request-delay"
+                    type="number"
+                    min="100"
+                    max="2000"
+                    value={requestDelay}
+                    onChange={(e) => setRequestDelay(Number.parseInt(e.target.value) || 300)}
+                    className="w-24"
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    Valores maiores evitam bloqueio por limite de requisições
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </CardContent>
@@ -760,8 +891,8 @@ export function MobDbTranslator() {
           Certifique-se de ter uma chave de API válida para usar esta funcionalidade.
           {selectedProxy && (
             <p className="mt-2">
-              <strong>Nota:</strong> Usando proxy CORS para contornar restrições de acesso à API. Isso pode afetar a
-              velocidade das requisições.
+              <strong>Nota:</strong> Usando proxy {selectedProxy === "interno" ? "interno" : "externo"} para contornar
+              restrições de acesso à API. Isso pode afetar a velocidade das requisições.
             </p>
           )}
         </AlertDescription>
