@@ -38,6 +38,7 @@ export function Navbar() {
 	const { theme } = useTheme();
 	const [logoSrc, setLogoSrc] = useState('/logo-light.png');
 	const { t } = useTranslation();
+
 	useEffect(() => {
 		setLogoSrc(theme === 'dark' ? '/logo-new.png' : '/logo-light.png');
 	}, [theme]);
@@ -63,17 +64,17 @@ export function Navbar() {
 					<Link href="/" className="flex items-center gap-2">
 						<Image
 							src={logoSrc || '/placeholder.svg'}
-							alt="Tools Help rAthena Logo"
+							alt={t('Navbar.logoAlt')}
 							width={40}
 							height={40}
 							className="rounded-md"
 						/>
 						<span className="text-xl font-bold">
-							Tools Help rAthena
+							{t('Navbar.title')}
 						</span>
 					</Link>
 				</div>
-				<div className="flex items-center gap-4">
+				<div className="flex items-center gap-2">
 					<nav className="hidden md:flex gap-6">
 						<Link
 							href="/"
@@ -93,7 +94,7 @@ export function Navbar() {
 									: 'text-muted-foreground hover:text-foreground'
 							} transition-colors`}
 						>
-							Apoiar
+							{t('Navbar.support')}
 						</Link>
 						<Link
 							href="/about"
@@ -103,7 +104,7 @@ export function Navbar() {
 									: 'text-muted-foreground hover:text-foreground'
 							} transition-colors`}
 						>
-							Sobre
+							{t('Navbar.about')}
 						</Link>
 						<Link
 							href="/changelog"
@@ -113,7 +114,7 @@ export function Navbar() {
 									: 'text-muted-foreground hover:text-foreground'
 							} transition-colors`}
 						>
-							Atualizações
+							{t('Navbar.changelog')}
 						</Link>
 					</nav>
 					<LanguageSwitcher />
@@ -137,20 +138,21 @@ export function Navbar() {
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end" className="w-56">
 								<DropdownMenuLabel>
-									Minha Conta
+									{t('Navbar.myAccount')}
 								</DropdownMenuLabel>
 								<DropdownMenuSeparator />
 								<DropdownMenuGroup>
 									<DropdownMenuItem
 										onClick={() => router.push('/profile')}
 									>
-										<User className="h-4 w-4 mr-2" /> Perfil
+										<User className="h-4 w-4 mr-2" />{' '}
+										{t('Navbar.profile')}
 									</DropdownMenuItem>
 									<DropdownMenuItem
 										onClick={() => router.push('/settings')}
 									>
 										<Settings className="h-4 w-4 mr-2" />{' '}
-										Configurações
+										{t('Navbar.settings')}
 									</DropdownMenuItem>
 
 									{!session.user.is_premium && (
@@ -160,7 +162,7 @@ export function Navbar() {
 											}
 										>
 											<CreditCard className="h-4 w-4 mr-2" />{' '}
-											Tornar-se Apoiador
+											{t('Navbar.becomeSupporter')}
 										</DropdownMenuItem>
 									)}
 								</DropdownMenuGroup>
@@ -168,20 +170,21 @@ export function Navbar() {
 								{session.user.role === 'admin' && (
 									<>
 										<DropdownMenuLabel>
-											Administração
+											{t('Navbar.administration')}
 										</DropdownMenuLabel>
 										<DropdownMenuItem
 											onClick={() =>
 												router.push('/admin/dashboard')
 											}
 										>
-											Painel de Administração
+											{t('Navbar.adminPanel')}
 										</DropdownMenuItem>
 										<DropdownMenuSeparator />
 									</>
 								)}
 								<DropdownMenuItem onClick={handleLogout}>
-									<LogOut className="h-4 w-4 mr-2" /> Sair
+									<LogOut className="h-4 w-4 mr-2" />{' '}
+									{t('Navbar.logout')}
 								</DropdownMenuItem>
 							</DropdownMenuContent>
 						</DropdownMenu>
@@ -191,12 +194,14 @@ export function Navbar() {
 								variant="outline"
 								onClick={() => router.push('/auth/login')}
 							>
-								<LogIn className="h-4 w-4 mr-2" /> Login
+								<LogIn className="h-4 w-4 mr-2" />{' '}
+								{t('Navbar.login')}
 							</Button>
 							<Button
 								onClick={() => router.push('/auth/register')}
 							>
-								<UserPlus className="h-4 w-4 mr-2" /> Registrar
+								<UserPlus className="h-4 w-4 mr-2" />{' '}
+								{t('Navbar.register')}
 							</Button>
 						</div>
 					)}
@@ -221,19 +226,25 @@ export function Navbar() {
 								href="/"
 								className="text-sm font-medium hover:text-primary transition-colors"
 							>
-								Home
+								{t('Navbar.home')}
 							</Link>
 							<Link
 								href="/plans"
 								className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
 							>
-								Apoiar
+								{t('Navbar.support')}
 							</Link>
 							<Link
 								href="/about"
 								className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
 							>
-								Sobre
+								{t('Navbar.about')}
+							</Link>
+							<Link
+								href="/changelog"
+								className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+							>
+								{t('Navbar.changelog')}
 							</Link>
 						</nav>
 
@@ -244,7 +255,8 @@ export function Navbar() {
 									className="w-full justify-start"
 									onClick={() => router.push('/profile')}
 								>
-									<User className="h-4 w-4 mr-2" /> Perfil
+									<User className="h-4 w-4 mr-2" />{' '}
+									{t('Navbar.profile')}
 								</Button>
 								<Button
 									variant="outline"
@@ -252,14 +264,15 @@ export function Navbar() {
 									onClick={() => router.push('/settings')}
 								>
 									<Settings className="h-4 w-4 mr-2" />{' '}
-									Configurações
+									{t('Navbar.settings')}
 								</Button>
 								<Button
 									variant="outline"
 									className="w-full justify-start"
 									onClick={() => router.push('/files')}
 								>
-									<File className="h-4 w-4 mr-2" /> Arquivos
+									<File className="h-4 w-4 mr-2" />{' '}
+									{t('Navbar.files')}
 								</Button>
 								{session.user.role === 'admin' && (
 									<Button
@@ -269,7 +282,7 @@ export function Navbar() {
 											router.push('/admin/dashboard')
 										}
 									>
-										Painel de Administração
+										{t('Navbar.adminPanel')}
 									</Button>
 								)}
 								<Button
@@ -277,7 +290,8 @@ export function Navbar() {
 									className="w-full justify-start"
 									onClick={handleLogout}
 								>
-									<LogOut className="h-4 w-4 mr-2" /> Sair
+									<LogOut className="h-4 w-4 mr-2" />{' '}
+									{t('Navbar.logout')}
 								</Button>
 							</div>
 						) : (
@@ -287,7 +301,8 @@ export function Navbar() {
 									className="w-full"
 									onClick={() => router.push('/auth/login')}
 								>
-									<LogIn className="h-4 w-4 mr-2" /> Login
+									<LogIn className="h-4 w-4 mr-2" />{' '}
+									{t('Navbar.login')}
 								</Button>
 								<Button
 									className="w-full"
@@ -296,7 +311,7 @@ export function Navbar() {
 									}
 								>
 									<UserPlus className="h-4 w-4 mr-2" />{' '}
-									Registrar
+									{t('Navbar.register')}
 								</Button>
 							</div>
 						)}

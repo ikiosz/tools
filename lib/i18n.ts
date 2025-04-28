@@ -1,5 +1,6 @@
-import en from '@/locales/en/navbar.json';
-import ptBR from '@/locales/pt-BR/navbar.json';
+import en from '@/locales/en/en.json';
+import es from '@/locales/es/es.json';
+import ptBR from '@/locales/pt-BR/pt-BR.json';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
@@ -10,6 +11,9 @@ i18n.use(initReactI18next).init({
 		},
 		en: {
 			translation: en,
+		},
+		es: {
+			translation: es,
 		},
 	},
 	lng: 'pt-BR', // idioma inicial

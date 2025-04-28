@@ -9,7 +9,7 @@ import {
 } from './ui/dropdown-menu';
 
 function LanguageSwitcher() {
-	const { i18n } = useTranslation();
+	const { i18n, t } = useTranslation();
 
 	const changeLanguage = (lng: string) => {
 		i18n.changeLanguage(lng);
@@ -24,10 +24,13 @@ function LanguageSwitcher() {
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
 				<DropdownMenuItem onClick={() => changeLanguage('pt-BR')}>
-					Português
+					{t('Language.portuguese')}
 				</DropdownMenuItem>
 				<DropdownMenuItem onClick={() => changeLanguage('en')}>
-					English
+					{t('Language.english')}
+				</DropdownMenuItem>
+				<DropdownMenuItem onClick={() => changeLanguage('es')}>
+					{t('Language.spanish')}
 				</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>
