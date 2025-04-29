@@ -5,13 +5,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Plus, Trash, Copy, FileDown, ArrowLeft, Code, Gift, Star } from "lucide-react"
+import { Plus, Trash, Copy, FileDown, ArrowLeft, Code, Gift, Star, HelpCircle, Coins, Award } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Card, CardContent } from "@/components/ui/card"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 // Define types for our quest generator
 type QuestRequirement = {
@@ -19,11 +21,12 @@ type QuestRequirement = {
   amount: number
 }
 
+type RewardType = "item" | "zeny" | "exp"
+
 type QuestReward = {
   id: string
   amount: number
-  isZeny?: boolean
-  isExp?: boolean
+  type: RewardType
 }
 
 type QuestDifficulty = "easy" | "medium" | "hard"
@@ -81,7 +84,7 @@ export function NpcQuestGenerator() {
 
   // Requirements and rewards
   const [requirements, setRequirements] = useState<QuestRequirement[]>([{ id: "501", amount: 5 }])
-  const [rewards, setRewards] = useState<QuestReward[]>([{ id: "512", amount: 1, isZeny: false, isExp: false }])
+  const [rewards, setRewards] = useState<QuestReward[]>([{ id: "512", amount: 1, type: "item" }])
 
   // Options
   const [announceCompletion, setAnnounceCompletion] = useState(true)
@@ -112,7 +115,7 @@ export function NpcQuestGenerator() {
 
   // Add a reward
   const addReward = () => {
-    setRewards([...rewards, { id: "", amount: 1, isZeny: false, isExp: false }])
+    setRewards([...rewards, { id: "", amount: 1, type: "item" }])
   }
 
   // Remove a reward
@@ -324,10 +327,10 @@ export function NpcQuestGenerator() {
 
       // Give rewards
       rewards.forEach((reward) => {
-        if (reward.isZeny) {
+        if (reward.type === "zeny") {
           script += `\t\t\tset Zeny, Zeny + ${reward.amount};\n`
           script += `\t\t\tmes "- Recebeu ${reward.amount} Zeny";\n`
-        } else if (reward.isExp) {
+        } else if (reward.type === "exp") {
           script += `\t\t\tgetexp ${reward.amount}, 0;\n`
           script += `\t\t\tmes "- Recebeu ${reward.amount} pontos de experiência";\n`
         } else {
@@ -454,429 +457,561 @@ export function NpcQuestGenerator() {
               </div>
             </div>
 
-            <Card className="border-emerald-200 dark:border-emerald-900">
-              <CardContent className="pt-4 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="quest-name" className="flex items-center">
-                      Nome da Quest <span className="text-red-500 ml-1">*</span>
-                    </Label>
-                    <Input
-                      id="quest-name"
-                      value={questName}
-                      onChange={(e) => setQuestName(e.target.value)}
-                      placeholder="Ex: A Busca pelo Cristal Perdido"
-                      className="border-emerald-200 dark:border-emerald-800"
-                    />
-                  </div>
+            <Tabs defaultValue="basic" className="w-full">
+              <TabsList className="grid grid-cols-4 mb-4">
+                <TabsTrigger value="basic">Informações Básicas</TabsTrigger>
+                <TabsTrigger value="requirements">Requisitos</TabsTrigger>
+                <TabsTrigger value="rewards">Recompensas</TabsTrigger>
+                <TabsTrigger value="options">Opções</TabsTrigger>
+              </TabsList>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="map-name" className="flex items-center">
-                      Mapa <span className="text-red-500 ml-1">*</span>
-                    </Label>
-                    <Input
-                      id="map-name"
-                      value={mapName}
-                      onChange={(e) => setMapName(e.target.value)}
-                      placeholder="Ex: prontera"
-                      className="border-emerald-200 dark:border-emerald-800"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="coord-x">Coordenada X</Label>
-                    <Input
-                      id="coord-x"
-                      value={coordX}
-                      onChange={(e) => setCoordX(e.target.value)}
-                      placeholder="Ex: 150"
-                      className="border-emerald-200 dark:border-emerald-800"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="coord-y">Coordenada Y</Label>
-                    <Input
-                      id="coord-y"
-                      value={coordY}
-                      onChange={(e) => setCoordY(e.target.value)}
-                      placeholder="Ex: 150"
-                      className="border-emerald-200 dark:border-emerald-800"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="direction">Direção</Label>
-                    <Select value={direction} onValueChange={setDirection}>
-                      <SelectTrigger id="direction" className="border-emerald-200 dark:border-emerald-800">
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="0">Norte</SelectItem>
-                        <SelectItem value="1">Noroeste</SelectItem>
-                        <SelectItem value="2">Oeste</SelectItem>
-                        <SelectItem value="3">Sudoeste</SelectItem>
-                        <SelectItem value="4">Sul</SelectItem>
-                        <SelectItem value="5">Sudeste</SelectItem>
-                        <SelectItem value="6">Leste</SelectItem>
-                        <SelectItem value="7">Nordeste</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="npc-sprite">Sprite do NPC</Label>
-                    <Input
-                      id="npc-sprite"
-                      value={npcSprite}
-                      onChange={(e) => setNpcSprite(e.target.value)}
-                      placeholder="Ex: 4_F_KAFRA1"
-                      className="border-emerald-200 dark:border-emerald-800"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="npc-name">Nome do NPC</Label>
-                    <Input
-                      id="npc-name"
-                      value={npcName}
-                      onChange={(e) => setNpcName(e.target.value)}
-                      placeholder="Ex: Aventureiro Experiente"
-                      className="border-emerald-200 dark:border-emerald-800"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="npc-color">Cor do Nome do NPC</Label>
-                    <Input
-                      id="npc-color"
-                      value={npcColor}
-                      onChange={(e) => setNpcColor(e.target.value)}
-                      placeholder="Ex: 00FF00"
-                      className="border-emerald-200 dark:border-emerald-800"
-                    />
-                    <p className="text-xs text-muted-foreground">Código hexadecimal sem #</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Estilo de Diálogo</Label>
-                  <RadioGroup value={questStyle} onValueChange={setQuestStyle} className="flex space-x-4">
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="formal" id="formal" />
-                      <Label htmlFor="formal">Formal</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="friendly" id="friendly" />
-                      <Label htmlFor="friendly">Amigável</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="mysterious" id="mysterious" />
-                      <Label htmlFor="mysterious">Misterioso</Label>
-                    </div>
-                  </RadioGroup>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Dificuldade da Quest</Label>
-                  <RadioGroup
-                    value={questDifficulty}
-                    onValueChange={(value: QuestDifficulty) => setQuestDifficulty(value)}
-                    className="flex space-x-4"
-                  >
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="easy" id="easy" />
-                      <Label htmlFor="easy">Fácil</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="medium" id="medium" />
-                      <Label htmlFor="medium">Média</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="hard" id="hard" />
-                      <Label htmlFor="hard">Difícil</Label>
-                    </div>
-                  </RadioGroup>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-emerald-200 dark:border-emerald-900">
-              <CardContent className="pt-4 space-y-4">
-                <div className="space-y-2">
-                  <Label>Requisitos de Personagem</Label>
-
-                  <div className="space-y-4">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="level-required"
-                        checked={levelRequired}
-                        onCheckedChange={(checked) => setLevelRequired(!!checked)}
-                      />
-                      <Label htmlFor="level-required">Requisito de Nível</Label>
-                    </div>
-
-                    {levelRequired && (
-                      <div className="grid grid-cols-2 gap-4 pl-6">
-                        <div className="space-y-2">
-                          <Label htmlFor="min-level">Nível Mínimo</Label>
-                          <Input
-                            id="min-level"
-                            type="number"
-                            value={minLevel}
-                            onChange={(e) => setMinLevel(Number(e.target.value))}
-                            min="1"
-                            max="99"
-                            className="border-emerald-200 dark:border-emerald-800"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="max-level">Nível Máximo</Label>
-                          <Input
-                            id="max-level"
-                            type="number"
-                            value={maxLevel}
-                            onChange={(e) => setMaxLevel(Number(e.target.value))}
-                            min={minLevel}
-                            max="99"
-                            className="border-emerald-200 dark:border-emerald-800"
-                          />
-                        </div>
+              <TabsContent value="basic" className="space-y-4">
+                <Card className="border-emerald-200 dark:border-emerald-900">
+                  <CardContent className="pt-4 space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="quest-name" className="flex items-center">
+                          Nome da Quest <span className="text-red-500 ml-1">*</span>
+                        </Label>
+                        <Input
+                          id="quest-name"
+                          value={questName}
+                          onChange={(e) => setQuestName(e.target.value)}
+                          placeholder="Ex: A Busca pelo Cristal Perdido"
+                          className="border-emerald-200 dark:border-emerald-800"
+                        />
                       </div>
-                    )}
 
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="class-required"
-                        checked={classRequired}
-                        onCheckedChange={(checked) => setClassRequired(!!checked)}
-                      />
-                      <Label htmlFor="class-required">Requisito de Classe</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="map-name" className="flex items-center">
+                          Mapa <span className="text-red-500 ml-1">*</span>
+                        </Label>
+                        <Input
+                          id="map-name"
+                          value={mapName}
+                          onChange={(e) => setMapName(e.target.value)}
+                          placeholder="Ex: prontera"
+                          className="border-emerald-200 dark:border-emerald-800"
+                        />
+                      </div>
                     </div>
 
-                    {classRequired && (
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 pl-6">
-                        {classRequirements.map((cls) => (
-                          <div key={cls.id} className="flex items-center space-x-2">
-                            <Checkbox
-                              id={`class-${cls.id}`}
-                              checked={cls.selected}
-                              onCheckedChange={(checked) => {
-                                const newClassRequirements = [...classRequirements]
-                                newClassRequirements[cls.id].selected = !!checked
-                                setClassRequirements(newClassRequirements)
-                              }}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="coord-x">Coordenada X</Label>
+                        <Input
+                          id="coord-x"
+                          value={coordX}
+                          onChange={(e) => setCoordX(e.target.value)}
+                          placeholder="Ex: 150"
+                          className="border-emerald-200 dark:border-emerald-800"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="coord-y">Coordenada Y</Label>
+                        <Input
+                          id="coord-y"
+                          value={coordY}
+                          onChange={(e) => setCoordY(e.target.value)}
+                          placeholder="Ex: 150"
+                          className="border-emerald-200 dark:border-emerald-800"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="direction">Direção</Label>
+                        <Select value={direction} onValueChange={setDirection}>
+                          <SelectTrigger id="direction" className="border-emerald-200 dark:border-emerald-800">
+                            <SelectValue placeholder="Selecione" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="0">Norte</SelectItem>
+                            <SelectItem value="1">Noroeste</SelectItem>
+                            <SelectItem value="2">Oeste</SelectItem>
+                            <SelectItem value="3">Sudoeste</SelectItem>
+                            <SelectItem value="4">Sul</SelectItem>
+                            <SelectItem value="5">Sudeste</SelectItem>
+                            <SelectItem value="6">Leste</SelectItem>
+                            <SelectItem value="7">Nordeste</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="npc-sprite">Sprite do NPC</Label>
+                        <Input
+                          id="npc-sprite"
+                          value={npcSprite}
+                          onChange={(e) => setNpcSprite(e.target.value)}
+                          placeholder="Ex: 4_F_KAFRA1"
+                          className="border-emerald-200 dark:border-emerald-800"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="npc-name">Nome do NPC</Label>
+                        <Input
+                          id="npc-name"
+                          value={npcName}
+                          onChange={(e) => setNpcName(e.target.value)}
+                          placeholder="Ex: Aventureiro Experiente"
+                          className="border-emerald-200 dark:border-emerald-800"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="npc-color">Cor do Nome do NPC</Label>
+                        <Input
+                          id="npc-color"
+                          value={npcColor}
+                          onChange={(e) => setNpcColor(e.target.value)}
+                          placeholder="Ex: 00FF00"
+                          className="border-emerald-200 dark:border-emerald-800"
+                        />
+                        <p className="text-xs text-muted-foreground">Código hexadecimal sem #</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Estilo de Diálogo</Label>
+                      <RadioGroup value={questStyle} onValueChange={setQuestStyle} className="flex space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="formal" id="formal" />
+                          <Label htmlFor="formal">Formal</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="friendly" id="friendly" />
+                          <Label htmlFor="friendly">Amigável</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="mysterious" id="mysterious" />
+                          <Label htmlFor="mysterious">Misterioso</Label>
+                        </div>
+                      </RadioGroup>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Dificuldade da Quest</Label>
+                      <RadioGroup
+                        value={questDifficulty}
+                        onValueChange={(value: QuestDifficulty) => setQuestDifficulty(value)}
+                        className="flex space-x-4"
+                      >
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="easy" id="easy" />
+                          <Label htmlFor="easy">Fácil</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="medium" id="medium" />
+                          <Label htmlFor="medium">Média</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="hard" id="hard" />
+                          <Label htmlFor="hard">Difícil</Label>
+                        </div>
+                      </RadioGroup>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="requirements" className="space-y-4">
+                <Card className="border-emerald-200 dark:border-emerald-900">
+                  <CardContent className="pt-4 space-y-4">
+                    <div className="space-y-2">
+                      <Label>Requisitos de Personagem</Label>
+
+                      <div className="space-y-4">
+                        <div className="flex items-center space-x-2 group hover:bg-emerald-50 dark:hover:bg-emerald-950 rounded px-2 py-1 transition-colors">
+                          <Checkbox
+                            id="level-required"
+                            checked={levelRequired}
+                            onCheckedChange={(checked) => setLevelRequired(!!checked)}
+                            className="border-emerald-400 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+                          />
+                          <Label
+                            htmlFor="level-required"
+                            className="cursor-pointer w-full group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors"
+                            onClick={() => setLevelRequired(!levelRequired)}
+                          >
+                            Requisito de Nível
+                          </Label>
+                        </div>
+
+                        {levelRequired && (
+                          <div className="grid grid-cols-2 gap-4 pl-6">
+                            <div className="space-y-2">
+                              <Label htmlFor="min-level">Nível Mínimo</Label>
+                              <Input
+                                id="min-level"
+                                type="number"
+                                value={minLevel}
+                                onChange={(e) => setMinLevel(Number(e.target.value))}
+                                min="1"
+                                max="99"
+                                className="border-emerald-200 dark:border-emerald-800 focus:border-emerald-500 focus:ring-emerald-500"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor="max-level">Nível Máximo</Label>
+                              <Input
+                                id="max-level"
+                                type="number"
+                                value={maxLevel}
+                                onChange={(e) => setMaxLevel(Number(e.target.value))}
+                                min={minLevel}
+                                max="99"
+                                className="border-emerald-200 dark:border-emerald-800 focus:border-emerald-500 focus:ring-emerald-500"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex items-center space-x-2 group hover:bg-emerald-50 dark:hover:bg-emerald-950 rounded px-2 py-1 transition-colors">
+                          <Checkbox
+                            id="class-required"
+                            checked={classRequired}
+                            onCheckedChange={(checked) => setClassRequired(!!checked)}
+                            className="border-emerald-400 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+                          />
+                          <Label
+                            htmlFor="class-required"
+                            className="cursor-pointer w-full group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors"
+                            onClick={() => setClassRequired(!classRequired)}
+                          >
+                            Requisito de Classe
+                          </Label>
+                        </div>
+
+                        {classRequired && (
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 pl-6">
+                            {classRequirements.map((cls) => (
+                              <div
+                                key={cls.id}
+                                className="flex items-center space-x-2 group hover:bg-emerald-50 dark:hover:bg-emerald-950 rounded px-2 py-1 transition-colors"
+                              >
+                                <Checkbox
+                                  id={`class-${cls.id}`}
+                                  checked={cls.selected}
+                                  onCheckedChange={(checked) => {
+                                    const newClassRequirements = [...classRequirements]
+                                    newClassRequirements[cls.id].selected = !!checked
+                                    setClassRequirements(newClassRequirements)
+                                  }}
+                                  className="border-emerald-400 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+                                />
+                                <Label
+                                  htmlFor={`class-${cls.id}`}
+                                  className="cursor-pointer w-full group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors"
+                                  onClick={() => {
+                                    const newClassRequirements = [...classRequirements]
+                                    newClassRequirements[cls.id].selected = !cls.selected
+                                    setClassRequirements(newClassRequirements)
+                                  }}
+                                >
+                                  {cls.name}
+                                </Label>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Requirements */}
+                    <div className="space-y-2 mt-6">
+                      <div className="flex items-center justify-between">
+                        <Label className="flex items-center">
+                          Itens Necessários <span className="text-red-500 ml-1">*</span>
+                        </Label>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={addRequirement}
+                          className="border-emerald-500 text-emerald-600 hover:text-emerald-700"
+                        >
+                          <Plus className="h-3 w-3 mr-1" /> Adicionar Item
+                        </Button>
+                      </div>
+
+                      {requirements.map((req, index) => (
+                        <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+                          <div>
+                            <Label className="text-xs">ID do Item</Label>
+                            <Input
+                              value={req.id}
+                              onChange={(e) => updateRequirement(index, "id", e.target.value)}
+                              placeholder="Ex: 501"
+                              className="border-emerald-200 dark:border-emerald-800"
                             />
-                            <Label htmlFor={`class-${cls.id}`}>{cls.name}</Label>
+                          </div>
+                          <div>
+                            <Label className="text-xs">Quantidade</Label>
+                            <Input
+                              type="number"
+                              value={req.amount}
+                              onChange={(e) => updateRequirement(index, "amount", Number(e.target.value))}
+                              min="1"
+                              className="border-emerald-200 dark:border-emerald-800"
+                            />
+                          </div>
+                          <Button
+                            variant="destructive"
+                            size="icon"
+                            onClick={() => removeRequirement(index)}
+                            disabled={requirements.length <= 1}
+                          >
+                            <Trash className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="rewards" className="space-y-4">
+                <Card className="border-emerald-200 dark:border-emerald-900">
+                  <CardContent className="pt-4 space-y-4">
+                    {/* Rewards */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label className="flex items-center">
+                          Recompensas <span className="text-red-500 ml-1">*</span>
+                        </Label>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={addReward}
+                          className="border-emerald-500 text-emerald-600 hover:text-emerald-700"
+                        >
+                          <Gift className="h-3 w-3 mr-1" /> Adicionar Recompensa
+                        </Button>
+                      </div>
+
+                      <TooltipProvider delayDuration={300}>
+                        {rewards.map((reward, index) => (
+                          <div
+                            key={index}
+                            className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-end bg-slate-50 dark:bg-slate-900 p-3 rounded-md mb-3"
+                          >
+                            <div>
+                              <Label className="text-xs mb-2 block">Tipo de Recompensa</Label>
+                              <Select
+                                value={reward.type}
+                                onValueChange={(value: RewardType) => updateReward(index, "type", value)}
+                              >
+                                <SelectTrigger className="border-emerald-200 dark:border-emerald-800">
+                                  <SelectValue placeholder="Selecione o tipo" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="item">
+                                    <div className="flex items-center">
+                                      <Gift className="h-4 w-4 mr-2 text-emerald-600" />
+                                      <span>Item</span>
+                                    </div>
+                                  </SelectItem>
+                                  <SelectItem value="zeny">
+                                    <div className="flex items-center">
+                                      <Coins className="h-4 w-4 mr-2 text-yellow-600" />
+                                      <span>Zeny</span>
+                                    </div>
+                                  </SelectItem>
+                                  <SelectItem value="exp">
+                                    <div className="flex items-center">
+                                      <Award className="h-4 w-4 mr-2 text-blue-600" />
+                                      <span>EXP</span>
+                                    </div>
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <div className="mt-1">
+                                {reward.type === "item" && (
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <div className="flex items-center text-xs text-muted-foreground">
+                                        <HelpCircle className="h-3 w-3 mr-1" />
+                                        <span>Item específico do jogo</span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="bottom" className="max-w-xs">
+                                      <p>
+                                        Recompensa com um item específico do jogo. Você precisará fornecer o ID do item.
+                                      </p>
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        Exemplo: Poção, Equipamento, etc.
+                                      </p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                                {reward.type === "zeny" && (
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <div className="flex items-center text-xs text-muted-foreground">
+                                        <HelpCircle className="h-3 w-3 mr-1" />
+                                        <span>Dinheiro do jogo</span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="bottom" className="max-w-xs">
+                                      <p>
+                                        Recompensa com dinheiro do jogo (Zeny). O jogador receberá a quantidade
+                                        especificada adicionada ao seu saldo atual.
+                                      </p>
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        Comando usado: set Zeny, Zeny + [quantidade]
+                                      </p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                                {reward.type === "exp" && (
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <div className="flex items-center text-xs text-muted-foreground">
+                                        <HelpCircle className="h-3 w-3 mr-1" />
+                                        <span>Pontos de experiência</span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="bottom" className="max-w-xs">
+                                      <p>
+                                        Recompensa com pontos de experiência (EXP). O jogador receberá a quantidade
+                                        especificada de EXP base.
+                                      </p>
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        Comando usado: getexp [quantidade], 0
+                                      </p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                              </div>
+                            </div>
+                            <div>
+                              <Label className="text-xs">ID/Tipo</Label>
+                              <Input
+                                value={reward.id}
+                                onChange={(e) => updateReward(index, "id", e.target.value)}
+                                placeholder={
+                                  reward.type === "zeny" ? "Zeny" : reward.type === "exp" ? "EXP" : "Ex: 501"
+                                }
+                                disabled={reward.type === "zeny" || reward.type === "exp"}
+                                className="border-emerald-200 dark:border-emerald-800"
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-xs">Quantidade</Label>
+                              <Input
+                                type="number"
+                                value={reward.amount}
+                                onChange={(e) => updateReward(index, "amount", Number(e.target.value))}
+                                min="1"
+                                className="border-emerald-200 dark:border-emerald-800"
+                              />
+                            </div>
+                            <Button
+                              variant="destructive"
+                              size="icon"
+                              onClick={() => removeReward(index)}
+                              disabled={rewards.length <= 1}
+                            >
+                              <Trash className="h-4 w-4" />
+                            </Button>
                           </div>
                         ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-emerald-200 dark:border-emerald-900">
-              <CardContent className="pt-4 space-y-4">
-                {/* Requirements */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label className="flex items-center">
-                      Itens Necessários <span className="text-red-500 ml-1">*</span>
-                    </Label>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={addRequirement}
-                      className="border-emerald-500 text-emerald-600 hover:text-emerald-700"
-                    >
-                      <Plus className="h-3 w-3 mr-1" /> Adicionar Item
-                    </Button>
-                  </div>
-
-                  {requirements.map((req, index) => (
-                    <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
-                      <div>
-                        <Label className="text-xs">ID do Item</Label>
-                        <Input
-                          value={req.id}
-                          onChange={(e) => updateRequirement(index, "id", e.target.value)}
-                          placeholder="Ex: 501"
-                          className="border-emerald-200 dark:border-emerald-800"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-xs">Quantidade</Label>
-                        <Input
-                          type="number"
-                          value={req.amount}
-                          onChange={(e) => updateRequirement(index, "amount", Number(e.target.value))}
-                          min="1"
-                          className="border-emerald-200 dark:border-emerald-800"
-                        />
-                      </div>
-                      <Button
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => removeRequirement(index)}
-                        disabled={requirements.length <= 1}
-                      >
-                        <Trash className="h-4 w-4" />
-                      </Button>
+                      </TooltipProvider>
                     </div>
-                  ))}
-                </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
 
-                {/* Rewards */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label className="flex items-center">
-                      Recompensas <span className="text-red-500 ml-1">*</span>
-                    </Label>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={addReward}
-                      className="border-emerald-500 text-emerald-600 hover:text-emerald-700"
-                    >
-                      <Gift className="h-3 w-3 mr-1" /> Adicionar Recompensa
-                    </Button>
-                  </div>
-
-                  {rewards.map((reward, index) => (
-                    <div key={index} className="grid grid-cols-[auto_1fr_1fr_auto] gap-2 items-end">
-                      <div className="flex flex-col space-y-1">
-                        <div className="flex items-center space-x-2">
+              <TabsContent value="options" className="space-y-4">
+                <Card className="border-emerald-200 dark:border-emerald-900">
+                  <CardContent className="pt-4 space-y-4">
+                    {/* Options */}
+                    <div className="space-y-2">
+                      <Label>Opções Adicionais</Label>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div className="flex items-center space-x-2 group hover:bg-emerald-50 dark:hover:bg-emerald-950 rounded px-2 py-1 transition-colors">
                           <Checkbox
-                            id={`is-item-${index}`}
-                            checked={!reward.isZeny && !reward.isExp}
-                            onCheckedChange={(checked) => {
-                              if (checked) {
-                                updateReward(index, "isZeny", false)
-                                updateReward(index, "isExp", false)
-                              }
-                            }}
+                            id="announce-completion"
+                            checked={announceCompletion}
+                            onCheckedChange={(checked) => setAnnounceCompletion(!!checked)}
+                            className="border-emerald-400 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
                           />
-                          <Label htmlFor={`is-item-${index}`}>Item</Label>
+                          <Label
+                            htmlFor="announce-completion"
+                            className="cursor-pointer w-full group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors"
+                            onClick={() => setAnnounceCompletion(!announceCompletion)}
+                          >
+                            Anunciar conclusão da quest
+                          </Label>
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center space-x-2 group hover:bg-emerald-50 dark:hover:bg-emerald-950 rounded px-2 py-1 transition-colors">
                           <Checkbox
-                            id={`is-zeny-${index}`}
-                            checked={reward.isZeny}
-                            onCheckedChange={(checked) => {
-                              updateReward(index, "isZeny", !!checked)
-                              if (checked) updateReward(index, "isExp", false)
-                            }}
+                            id="enable-item-checks"
+                            checked={enableItemChecks}
+                            onCheckedChange={(checked) => setEnableItemChecks(!!checked)}
+                            className="border-emerald-400 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
                           />
-                          <Label htmlFor={`is-zeny-${index}`}>Zeny</Label>
+                          <Label
+                            htmlFor="enable-item-checks"
+                            className="cursor-pointer w-full group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors"
+                            onClick={() => setEnableItemChecks(!enableItemChecks)}
+                          >
+                            Mostrar itens faltantes
+                          </Label>
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center space-x-2 group hover:bg-emerald-50 dark:hover:bg-emerald-950 rounded px-2 py-1 transition-colors">
                           <Checkbox
-                            id={`is-exp-${index}`}
-                            checked={reward.isExp}
-                            onCheckedChange={(checked) => {
-                              updateReward(index, "isExp", !!checked)
-                              if (checked) updateReward(index, "isZeny", false)
-                            }}
+                            id="add-special-effect"
+                            checked={addSpecialEffect}
+                            onCheckedChange={(checked) => setAddSpecialEffect(!!checked)}
+                            className="border-emerald-400 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
                           />
-                          <Label htmlFor={`is-exp-${index}`}>EXP</Label>
+                          <Label
+                            htmlFor="add-special-effect"
+                            className="cursor-pointer w-full group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors"
+                            onClick={() => setAddSpecialEffect(!addSpecialEffect)}
+                          >
+                            Adicionar efeito visual
+                          </Label>
+                        </div>
+                        <div className="flex items-center space-x-2 group hover:bg-emerald-50 dark:hover:bg-emerald-950 rounded px-2 py-1 transition-colors">
+                          <Checkbox
+                            id="quest-repeat"
+                            checked={questRepeat}
+                            onCheckedChange={(checked) => setQuestRepeat(!!checked)}
+                            className="border-emerald-400 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+                          />
+                          <Label
+                            htmlFor="quest-repeat"
+                            className="cursor-pointer w-full group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors"
+                            onClick={() => setQuestRepeat(!questRepeat)}
+                          >
+                            Quest repetível (diária)
+                          </Label>
                         </div>
                       </div>
-                      <div>
-                        <Label className="text-xs">ID/Tipo</Label>
-                        <Input
-                          value={reward.id}
-                          onChange={(e) => updateReward(index, "id", e.target.value)}
-                          placeholder={reward.isZeny ? "Zeny" : reward.isExp ? "EXP" : "Ex: 501"}
-                          disabled={reward.isZeny || reward.isExp}
-                          className="border-emerald-200 dark:border-emerald-800"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-xs">Quantidade</Label>
-                        <Input
-                          type="number"
-                          value={reward.amount}
-                          onChange={(e) => updateReward(index, "amount", Number(e.target.value))}
-                          min="1"
-                          className="border-emerald-200 dark:border-emerald-800"
-                        />
-                      </div>
-                      <Button
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => removeReward(index)}
-                        disabled={rewards.length <= 1}
-                      >
-                        <Trash className="h-4 w-4" />
-                      </Button>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
 
-            <Card className="border-emerald-200 dark:border-emerald-900">
-              <CardContent className="pt-4 space-y-4">
-                {/* Options */}
-                <div className="space-y-2">
-                  <Label>Opções Adicionais</Label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="announce-completion"
-                        checked={announceCompletion}
-                        onCheckedChange={(checked) => setAnnounceCompletion(!!checked)}
+                    <div className="space-y-2">
+                      <Label htmlFor="script-header">Cabeçalho do Script</Label>
+                      <Textarea
+                        id="script-header"
+                        value={scriptHeader}
+                        onChange={(e) => setScriptHeader(e.target.value)}
+                        placeholder="Cabeçalho opcional"
+                        className="h-20 border-emerald-200 dark:border-emerald-800"
                       />
-                      <Label htmlFor="announce-completion">Anunciar conclusão da quest</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Use {"{NOME_DA_QUEST}"} para inserir o nome da quest automaticamente
+                      </p>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="enable-item-checks"
-                        checked={enableItemChecks}
-                        onCheckedChange={(checked) => setEnableItemChecks(!!checked)}
-                      />
-                      <Label htmlFor="enable-item-checks">Mostrar itens faltantes</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="add-special-effect"
-                        checked={addSpecialEffect}
-                        onCheckedChange={(checked) => setAddSpecialEffect(!!checked)}
-                      />
-                      <Label htmlFor="add-special-effect">Adicionar efeito visual</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="quest-repeat"
-                        checked={questRepeat}
-                        onCheckedChange={(checked) => setQuestRepeat(!!checked)}
-                      />
-                      <Label htmlFor="quest-repeat">Quest repetível (diária)</Label>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="script-header">Cabeçalho do Script</Label>
-                  <Textarea
-                    id="script-header"
-                    value={scriptHeader}
-                    onChange={(e) => setScriptHeader(e.target.value)}
-                    placeholder="Cabeçalho opcional"
-                    className="h-20 border-emerald-200 dark:border-emerald-800"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Use {"{NOME_DA_QUEST}"} para inserir o nome da quest automaticamente
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
 
             {/* Generate button */}
             <div className="flex justify-end pt-4">
