@@ -482,8 +482,7 @@ Body:
                         <li>Ou use o botão "Baixar" para salvar o arquivo item_cash_db.yml</li>
                       </ol>
                       <p className="text-sm text-muted-foreground">
-                        Coloque o arquivo gerado na pasta /db/pre-re/item/ (para servidores pre-renewal) ou /db/re/item/
-                        (para servidores renewal) do seu servidor rAthena.
+                        Coloque o arquivo gerado na pasta /db/import/item_cash.yml
                       </p>
                     </AccordionContent>
                   </AccordionItem>
