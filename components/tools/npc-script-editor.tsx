@@ -38,8 +38,8 @@ export function ScriptTools() {
     },
     {
       id: "dynamic-shop",
-      title: "Loja Dinâmica",
-      description: "Crie sua loja (shop ou cashshop) de um jeito simples!",
+      title: "Loja de Item",
+      description: "Crie sua loja de itens ou de cash de um jeito simples!",
       icon: <ShoppingBag className="h-8 w-8 text-green-500" />,
       status: "available",
       component: <ShopGenerator />,

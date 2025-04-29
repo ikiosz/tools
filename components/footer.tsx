@@ -43,7 +43,7 @@ export function Footer() {
       <div className="container mx-auto px-4 flex items-center">
 
         <div className="flex-grow text-center text-sm text-muted-foreground">
-          Tools Help rAthena. Todos os direitos reservados. Criado por AlfheiM/TKPorreta.
+          Tools Help rAthena. Todos os direitos reservados. Criado por AlfheiM.
         </div>
 
         <div className="w-24 flex-shrink-0 flex justify-end items-center">

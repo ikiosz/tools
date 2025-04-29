@@ -90,8 +90,8 @@ export function ToolsSection() {
     },
     {
       id: "dynamic-shop",
-      title: "Loja Dinâmica",
-      description: "Crie sua loja (shop ou cashshop) de um jeito simples!",
+      title: "Loja de Item",
+      description: "Crie sua loja de itens ou de cash de um jeito simples!",
       icon: <ShoppingBag className="h-8 w-8 text-green-500" />,
       status: "available",
       component: <ShopGenerator />,
@@ -99,7 +99,7 @@ export function ToolsSection() {
     {
       id: "npc-quest",
       title: "NPC de Quest",
-      description: "Criar um novo NPC de Quest com diálogos e recompensas personalizadas",
+      description: "Criar um novo NPC de Quest",
       icon: <FileText className="h-8 w-8 text-blue-500" />,
       status: "available",
       component: <NpcQuestGenerator />,
