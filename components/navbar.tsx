@@ -77,14 +77,6 @@ export function Navbar() {
               {t("Navbar.home")}
             </Link>
             <Link
-              href="/plans"
-              className={`text-sm font-medium ${
-                pathname === "/plans" ? "text-primary" : "text-muted-foreground hover:text-foreground"
-              } transition-colors`}
-            >
-              {t("Navbar.support")}
-            </Link>
-            <Link
               href="/about"
               className={`text-sm font-medium ${
                 pathname === "/about" ? "text-primary" : "text-muted-foreground hover:text-foreground"
@@ -196,12 +188,6 @@ export function Navbar() {
             <nav className="flex flex-col space-y-4">
               <Link href="/" className="text-sm font-medium hover:text-primary transition-colors">
                 {t("Navbar.home")}
-              </Link>
-              <Link
-                href="/plans"
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {t("Navbar.support")}
               </Link>
               <Link
                 href="/about"
