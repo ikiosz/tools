@@ -177,3 +177,47 @@ pre {
   overflow-x: auto;
   max-width: 100%;
 }
+
+/* Navbar styles */
+.navbar-dark {
+  background-color: #0f172a;
+  border-bottom: 1px solid #1e293b;
+}
+
+.navbar-button {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: white;
+}
+
+.navbar-button:hover {
+  background-color: #334155;
+}
+
+.navbar-primary-button {
+  background-color: #2563eb;
+  color: white;
+}
+
+.navbar-primary-button:hover {
+  background-color: #1d4ed8;
+}
+
+.navbar-link {
+  color: #cbd5e1;
+  transition: color 0.2s;
+}
+
+.navbar-link:hover,
+.navbar-link.active {
+  color: white;
+}
+
+.navbar-dropdown {
+  background-color: #0f172a;
+  border-color: #1e293b;
+}
+
+.navbar-dropdown-item:hover {
+  background-color: #1e293b;
+}
