@@ -6,7 +6,7 @@ import { getLocationFromIP, getLocationFromIPAlternative } from "@/lib/geo-locat
 export async function middleware(request: NextRequest) {
   const session = await getToken({ req: request })
 
-  // Se o usuário estiver autenticado, registre o login
+  // Se o usuário estiver autenticado, registre o logins
   if (session?.sub) {
     try {
       const userId = session.sub
