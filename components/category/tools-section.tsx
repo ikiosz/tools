@@ -19,6 +19,7 @@ import {
   MapPin,
   Settings,
   CreditCard,
+  Code,
 } from "lucide-react"
 import { MobDbGenerator } from "@/components/tools/mob-db-generator"
 import { ItemDbGenerator } from "@/components/tools/item-db-generator"
@@ -34,6 +35,7 @@ import { ScriptTranslator } from "@/components/tools/script-translator"
 import { NpcTeleporterGenerator } from "@/components/tools/npc-teleporter-generator"
 import DropRateConfigurator from "@/components/tools/drop-rate-configurator"
 import CashShopGenerator from "@/components/tools/cash-shop-generator"
+import { YamlValidator } from "@/components/tools/yaml-validator"
 
 type Tool = {
   id: string
@@ -159,6 +161,14 @@ export function ToolsSection() {
       icon: <Settings className="h-8 w-8 text-indigo-500" />,
       status: "available",
       component: <DropRateConfigurator />,
+    },
+    {
+      id: "yaml-validator",
+      title: "Validador YAML",
+      description: "Valide a sintaxe de arquivos YAML e detecte erros",
+      icon: <Code className="h-8 w-8 text-purple-500" />,
+      status: "available",
+      component: <YamlValidator />,
     },
   ]
 
