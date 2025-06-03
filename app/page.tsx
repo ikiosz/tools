@@ -59,7 +59,7 @@ export default function Home() {
 				{/* Banner de publicidade */}
 				<div className="flex justify-center my-8">
 					<Link
-						href="https://discord.gg/UNKKhdqyHx"
+						href="https://runehost.com.br"
 						target="_blank"
 						rel="noopener noreferrer"
 					>
