@@ -1,7 +1,5 @@
 "use client"
 
-import Link from "next/link"
-import Image from "next/image"
 import { useEffect, useState } from "react"
 
 export function Footer() {
@@ -40,23 +38,15 @@ export function Footer() {
 
   return (
     <footer className="w-full border-t border-border bg-background py-4 mt-auto">
-      <div className="container mx-auto px-4 flex items-center">
+      <div className="container mx-auto px-4 flex items-center justify-between">
 
+        {/* Texto principal do rodapé */}
         <div className="flex-grow text-center text-sm text-muted-foreground">
-          Tools Help rAthena. Todos os direitos reservados. Criado por AlfheiM.
+          <p>
+            Tools Help rAthena. Todos os direitos reservados. Desenvolvido por AlfheiM.
+          </p>
         </div>
 
-        <div className="w-24 flex-shrink-0 flex justify-end items-center">
-          <Link
-            href="https://discord.gg/UNKKhdqyHx"
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image src="/discord-logo.png" alt="Discord" width={20} height={20} className="text-[#5865F2]" />
-            <span>Discord</span>
-          </Link>
-        </div>
       </div>
     </footer>
   )
