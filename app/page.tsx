@@ -43,7 +43,7 @@ export default function Home() {
         <div className="flex justify-center my-8">
           <Link href="https://runehost.com.br" target="_blank" rel="noopener noreferrer">
             <Image
-              src="/banner-ad.png"
+              src="/banner-ad.gif"
               alt="Sua loja aqui - Espaço para você anunciar o seu serviço"
               width={470}
               height={70}
