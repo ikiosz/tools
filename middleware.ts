@@ -1,21 +1,20 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import { getToken } from "next-auth/jwt"
+import { auth } from "@/lib/auth"
 import { getLocationFromIP, getLocationFromIPAlternative } from "@/lib/geo-location"
 
 export async function middleware(request: NextRequest) {
-  const session = await getToken({ req: request })
+  const session = await auth()
 
   // Se o usuário estiver autenticado, registre o logins
-  if (session?.sub) {
+  if (session?.user?.id) {
     try {
-      const userId = session.sub
+      const userId = session.user.id
 
       // Obter informações do request
       const ip =
         request.headers.get("x-forwarded-for")?.split(",")[0] ||
         request.headers.get("x-real-ip") ||
-        request.ip ||
         "0.0.0.0"
 
       const userAgent = request.headers.get("user-agent") || ""

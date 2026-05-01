@@ -1,13 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { getServerSession } from "next-auth"
 import { query } from "@/lib/db"
-import { authOptions } from "@/lib/auth"
+import { auth } from "@/lib/auth"
 import { getLocationFromIP } from "@/lib/geo-location"
 
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     // Verificar autenticação
-    const session = await getServerSession(authOptions)
+    const session = await auth()
 
     if (!session) {
       return NextResponse.json({ error: "Não autorizado" }, { status: 401 })
@@ -44,7 +43,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 // Endpoint para registrar um novo login
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await auth()
 
     // Verificar autenticação
     if (!session || (session.user.id !== params.id && session.user.role !== "admin")) {
