@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
-import { db } from "@/lib/db"
+import { query } from "@/lib/db"
 import { authOptions } from "@/lib/auth"
 import { getLocationFromIP } from "@/lib/geo-location"
 
@@ -20,22 +20,19 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     }
 
     // Buscar os dois últimos logins do usuário
-    const result = await db.query(
+    const loginHistory = await query(
       `SELECT 
         ip, 
-        login_date, 
+        login_date as loginDate, 
         location, 
-        user_agent, 
-        device_info 
+        user_agent as userAgent, 
+        device_info as deviceInfo
       FROM user_login_history 
       WHERE user_id = ? 
       ORDER BY login_date DESC 
       LIMIT 2`,
       [params.id],
     )
-
-    // Formatar os dados para o frontend
-    const loginHistory = result.rows || []
 
     return NextResponse.json({ loginHistory }, { status: 200 })
   } catch (error) {
@@ -65,7 +62,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     }
 
     // Inserir novo registro de login
-    await db.query(
+    await query(
       `INSERT INTO user_login_history 
         (user_id, ip, location, user_agent, device_info) 
       VALUES (?, ?, ?, ?, ?)`,

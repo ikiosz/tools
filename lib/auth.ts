@@ -1,4 +1,5 @@
 import type { NextAuthOptions } from "next-auth"
+import { getServerSession } from "next-auth/next"
 import GoogleProvider from "next-auth/providers/google"
 import DiscordProvider from "next-auth/providers/discord"
 import { query } from "@/lib/db"
@@ -64,4 +65,21 @@ export const authOptions: NextAuthOptions = {
   pages: {
     signIn: "/auth/login",
   },
+}
+
+// Função para verificar autenticação em API routes
+export async function verifyAuth(request: Request) {
+  try {
+    // Criar uma sessão a partir do cookie na requisição
+    const session = await getServerSession(authOptions)
+
+    if (!session || !session.user) {
+      return { success: false, error: "Não autenticado" }
+    }
+
+    return { success: true, user: session.user }
+  } catch (error) {
+    console.error("Erro na verificação de autenticação:", error)
+    return { success: false, error: "Erro ao verificar autenticação" }
+  }
 }
