@@ -29,6 +29,22 @@ interface MobData {
   [key: string]: any
 }
 
+interface TranslationCache {
+  [monsterId: number]: {
+    name: string
+    timestamp: number
+    language: string
+  }
+}
+
+interface TranslationStats {
+  translated: number
+  cached: number
+  failed: number
+  unchanged: number
+  retries: number
+}
+
 // Lista de proxies CORS para tentar
 const CORS_PROXIES = [
   "https://corsproxy.io/?",
@@ -108,6 +124,10 @@ export function MobDbTranslator() {
   const [success, setSuccess] = useState<boolean>(false)
   const [logs, setLogs] = useState<string[]>([])
   const [yamlLoaded, setYamlLoaded] = useState<boolean>(false)
+  const [translationStats, setTranslationStats] = useState<TranslationStats | null>(null)
+  const [currentMonster, setCurrentMonster] = useState<string>("")
+  const [concurrency, setConcurrency] = useState<number>(3)
+  const abortControllerRef = useRef<AbortController | null>(null)
   const [useInternalProxy, setUseInternalProxy] = useState<boolean>(true)
   const [useExternalProxy, setUseExternalProxy] = useState<boolean>(false)
   const [selectedProxy, setSelectedProxy] = useState<string | null>(null)
@@ -239,10 +259,61 @@ export function MobDbTranslator() {
     if (savedRequestDelay !== null) {
       setRequestDelay(Number.parseInt(savedRequestDelay))
     }
+
+    const savedConcurrency = localStorage.getItem("concurrency")
+    if (savedConcurrency !== null) {
+      setConcurrency(Number.parseInt(savedConcurrency))
+    }
   }, [])
 
   const addLog = (message: string) => {
     setLogs((prev) => [...prev, `[${formatTime()}] ${message}`])
+  }
+
+  // Cache functions
+  const getCache = (): TranslationCache => {
+    try {
+      const cached = localStorage.getItem("mobTranslationCache")
+      return cached ? JSON.parse(cached) : {}
+    } catch {
+      return {}
+    }
+  }
+
+  const saveCache = (cache: TranslationCache) => {
+    try {
+      localStorage.setItem("mobTranslationCache", JSON.stringify(cache))
+    } catch (e) {
+      addLog(`⚠️ Erro ao salvar cache: ${e}`)
+    }
+  }
+
+  const clearCache = () => {
+    localStorage.removeItem("mobTranslationCache")
+    addLog("🗑️ Cache de traduções limpo")
+    toast({
+      title: "Cache limpo",
+      description: "O cache de traduções foi limpo com sucesso.",
+    })
+  }
+
+  const getCachedTranslation = (monsterId: number, lang: string): string | null => {
+    const cache = getCache()
+    const entry = cache[monsterId]
+    if (entry && entry.language === lang) {
+      const cacheAge = Date.now() - entry.timestamp
+      const maxAge = 7 * 24 * 60 * 60 * 1000 // 7 dias
+      if (cacheAge < maxAge) {
+        return entry.name
+      }
+    }
+    return null
+  }
+
+  const setCachedTranslation = (monsterId: number, name: string, lang: string) => {
+    const cache = getCache()
+    cache[monsterId] = { name, timestamp: Date.now(), language: lang }
+    saveCache(cache)
   }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -456,8 +527,11 @@ export function MobDbTranslator() {
     }
   }
 
-  // Função para buscar dados de um monstro usando o método selecionado
-  const fetchMonsterData = async (monsterId: number): Promise<any> => {
+  // Função para buscar dados de um monstro usando o método selecionado com retry
+  const fetchMonsterData = async (monsterId: number, retryCount = 0): Promise<any> => {
+    const maxRetries = 3
+    const baseDelay = 1000
+
     try {
       let response: Response | null = null
 
@@ -467,12 +541,17 @@ export function MobDbTranslator() {
       }
       // 2. Usar conexão direta se não estiver usando proxy interno
       else if (!useExternalProxy) {
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => controller.abort(), 10000)
+        
         response = await fetch(`https://www.divine-pride.net/api/database/Monster/${monsterId}?apiKey=${apiKey}`, {
           headers: {
             Accept: "application/json",
             "Accept-Language": language,
           },
+          signal: controller.signal,
         })
+        clearTimeout(timeoutId)
       }
       // 3. Usar proxy externo se selecionado
       else if (useExternalProxy && selectedProxy) {
@@ -493,7 +572,82 @@ export function MobDbTranslator() {
 
       return await response.json()
     } catch (error) {
+      if (retryCount < maxRetries) {
+        const delay = baseDelay * Math.pow(2, retryCount)
+        addLog(`🔄 Retry ${retryCount + 1}/${maxRetries} para ID ${monsterId} (aguardando ${delay}ms)...`)
+        await new Promise(resolve => setTimeout(resolve, delay))
+        return fetchMonsterData(monsterId, retryCount + 1)
+      }
       throw error
+    }
+  }
+
+  // Processar monstros em lotes paralelos
+  const processBatch = async (
+    monsters: MobData[],
+    stats: TranslationStats
+  ): Promise<void> => {
+    const batchSize = concurrency
+    const totalBatches = Math.ceil(monsters.length / batchSize)
+
+    for (let i = 0; i < monsters.length; i += batchSize) {
+      if (abortControllerRef.current?.signal.aborted) {
+        throw new Error("Tradução cancelada pelo usuário")
+      }
+
+      const batch = monsters.slice(i, i + batchSize)
+      const batchNum = Math.floor(i / batchSize) + 1
+
+      addLog(`📦 Processando lote ${batchNum}/${totalBatches} (${batch.length} monstros)...`)
+
+      await Promise.all(
+        batch.map(async (monster) => {
+          if (!monster?.Id) return
+
+          setCurrentMonster(monster.Name || `ID ${monster.Id}`)
+
+          // Verificar cache primeiro
+          const cached = getCachedTranslation(monster.Id, language)
+          if (cached) {
+            if (cached !== monster.Name) {
+              monster.Name = cached
+              stats.cached++
+              addLog(`💾 Cache: "${monster.Name}" → "${cached}"`)
+            } else {
+              stats.unchanged++
+            }
+            return
+          }
+
+          try {
+            const monsterData = await fetchMonsterData(monster.Id)
+
+            if (monsterData?.name) {
+              const translatedName = monsterData.name
+              if (translatedName !== monster.Name) {
+                monster.Name = translatedName
+                stats.translated++
+                addLog(`✅ Traduzido: "${monster.Name}" → "${translatedName}"`)
+              } else {
+                stats.unchanged++
+                addLog(`ℹ️ Sem alteração: ${monster.Name}`)
+              }
+              setCachedTranslation(monster.Id, translatedName, language)
+            } else {
+              stats.unchanged++
+              addLog(`ℹ️ Sem tradução disponível: ${monster.Name}`)
+            }
+          } catch (err) {
+            stats.failed++
+            addLog(`❌ Erro ID ${monster.Id}: ${err instanceof Error ? err.message : String(err)}`)
+          }
+
+          // Pequeno delay entre requisições para não sobrecarregar
+          await new Promise(resolve => setTimeout(resolve, requestDelay))
+        })
+      )
+
+      setProgress(Math.round(Math.min((i + batchSize) / monsters.length, 1) * 100))
     }
   }
 
@@ -593,52 +747,15 @@ export function MobDbTranslator() {
       }
 
       addLog(`Encontrados ${monsters.length} monstros para traduzir`)
+      addLog(`Modo: ${concurrency} requisições simultâneas, delay ${requestDelay}ms`)
 
-      const totalMonsters = monsters.length
-      let translatedCount = 0
-      let successCount = 0
-      let errorCount = 0
+      // Inicializar stats e controller de abort
+      const stats: TranslationStats = { translated: 0, cached: 0, failed: 0, unchanged: 0, retries: 0 }
+      setTranslationStats(stats)
+      abortControllerRef.current = new AbortController()
 
-      for (const monster of monsters) {
-        if (monster && monster.Id) {
-          try {
-            addLog(`Traduzindo: ${monster.Name || "Sem nome"} (ID: ${monster.Id})...`)
-
-            try {
-              const monsterData = await fetchMonsterData(monster.Id)
-
-              if (monsterData && monsterData.name) {
-                const translatedName = monsterData.name
-                if (translatedName && translatedName !== monster.Name) {
-                  monster.Name = translatedName
-                  addLog(`✅ Traduzido: "${monster.Name}" → "${translatedName}"`)
-                  successCount++
-                } else {
-                  addLog(`ℹ️ Sem tradução disponível para: ${monster.Name}`)
-                }
-              } else {
-                addLog(`ℹ️ Dados incompletos para o monstro ID ${monster.Id}`)
-              }
-            } catch (err) {
-              addLog(
-                `⚠️ Erro ao buscar dados para o monstro ID ${monster.Id}: ${err instanceof Error ? err.message : String(err)}`,
-              )
-              errorCount++
-            }
-          } catch (err) {
-            addLog(
-              `⚠️ Erro ao processar o monstro ID ${monster.Id}: ${err instanceof Error ? err.message : String(err)}`,
-            )
-            errorCount++
-          }
-        }
-
-        translatedCount++
-        setProgress(Math.round((translatedCount / totalMonsters) * 100))
-
-        // Adicionar um pequeno atraso para evitar sobrecarregar a API
-        await new Promise((resolve) => setTimeout(resolve, requestDelay))
-      }
+      // Processar em lotes paralelos
+      await processBatch(monsters, stats)
 
       // Formatar números e converter de volta para YAML
       addLog("Formatando números e convertendo dados traduzidos de volta para YAML...")
@@ -679,25 +796,44 @@ export function MobDbTranslator() {
       }
 
       setTranslatedYaml(newYamlContent)
+      setTranslationStats(stats)
 
       setSuccess(true)
+      const totalProcessed = stats.translated + stats.cached + stats.failed + stats.unchanged
       toast({
         title: "Sucesso",
-        description: `Tradução concluída! ${successCount} de ${monsters.length} monstros traduzidos com sucesso.`,
+        description: `${stats.translated} traduzidos, ${stats.cached} do cache, ${stats.failed} falhas, ${stats.unchanged} sem alteração.`,
       })
       addLog(
-        `✅ Tradução concluída: ${successCount} traduzidos, ${errorCount} erros, ${monsters.length - successCount - errorCount} sem alterações`,
+        `✅ Tradução concluída: ${stats.translated} traduzidos, ${stats.cached} do cache, ${stats.failed} falhas, ${stats.unchanged} sem alteração (${totalProcessed} total)`
       )
     } catch (err) {
-      setError(`Erro ao traduzir: ${err instanceof Error ? err.message : String(err)}`)
-      toast({
-        title: "Erro na tradução",
-        description: `${err instanceof Error ? err.message : String(err)}`,
-        variant: "destructive",
-      })
-      addLog(`❌ ${err instanceof Error ? err.message : String(err)}`)
+      if (err instanceof Error && err.message === "Tradução cancelada pelo usuário") {
+        addLog("⛔ Tradução cancelada pelo usuário")
+        toast({
+          title: "Cancelado",
+          description: "A tradução foi cancelada.",
+          variant: "default",
+        })
+      } else {
+        setError(`Erro ao traduzir: ${err instanceof Error ? err.message : String(err)}`)
+        toast({
+          title: "Erro na tradução",
+          description: `${err instanceof Error ? err.message : String(err)}`,
+          variant: "destructive",
+        })
+        addLog(`❌ ${err instanceof Error ? err.message : String(err)}`)
+      }
     } finally {
       setIsLoading(false)
+      setCurrentMonster("")
+      abortControllerRef.current = null
+    }
+  }
+
+  const cancelTranslation = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
     }
   }
 
@@ -869,6 +1005,28 @@ export function MobDbTranslator() {
               </div>
 
               <div className="space-y-2">
+                <Label htmlFor="concurrency">Requisições simultâneas</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="concurrency"
+                    type="number"
+                    min="1"
+                    max="10"
+                    value={concurrency}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                      const val = Number.parseInt(e.target.value) || 3
+                      setConcurrency(val)
+                      localStorage.setItem("concurrency", val.toString())
+                    }}
+                    className="w-24"
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    Mais requisições = mais rápido, mas pode ser bloqueado
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
                 <Label htmlFor="request-delay">Intervalo entre requisições (ms)</Label>
                 <div className="flex items-center gap-2">
                   <Input
@@ -884,6 +1042,15 @@ export function MobDbTranslator() {
                     Valores maiores evitam bloqueio por limite de requisições
                   </span>
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t">
+                <span className="text-sm text-muted-foreground">
+                  Cache: {Object.keys(getCache()).length} monstros armazenados
+                </span>
+                <Button variant="outline" size="sm" onClick={clearCache}>
+                  Limpar Cache
+                </Button>
               </div>
             </div>
           </div>
@@ -908,13 +1075,42 @@ export function MobDbTranslator() {
       {isLoading && (
         <Card className="bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
           <CardContent className="pt-6">
-            <h3 className="text-lg font-medium mb-4">Progresso da Tradução</h3>
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs">
-                <span>Traduzindo nomes...</span>
-                <span>{progress}%</span>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-medium">Progresso da Tradução</h3>
+              <Button variant="destructive" size="sm" onClick={cancelTranslation}>
+                Cancelar
+              </Button>
+            </div>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex justify-between text-xs">
+                  <span className="font-medium text-blue-600">
+                    {currentMonster ? `Traduzindo: ${currentMonster}` : "Inicializando..."}
+                  </span>
+                  <span className="font-bold">{progress}%</span>
+                </div>
+                <Progress value={progress} className="h-2" />
               </div>
-              <Progress value={progress} className="h-2" />
+              {translationStats && (
+                <div className="grid grid-cols-4 gap-2 text-center text-xs">
+                  <div className="bg-green-50 dark:bg-green-900/20 rounded p-2">
+                    <div className="font-bold text-green-600">{translationStats.translated}</div>
+                    <div className="text-muted-foreground">Traduzidos</div>
+                  </div>
+                  <div className="bg-blue-50 dark:bg-blue-900/20 rounded p-2">
+                    <div className="font-bold text-blue-600">{translationStats.cached}</div>
+                    <div className="text-muted-foreground">Do Cache</div>
+                  </div>
+                  <div className="bg-gray-50 dark:bg-gray-900/20 rounded p-2">
+                    <div className="font-bold text-gray-600">{translationStats.unchanged}</div>
+                    <div className="text-muted-foreground">Sem Alteração</div>
+                  </div>
+                  <div className="bg-red-50 dark:bg-red-900/20 rounded p-2">
+                    <div className="font-bold text-red-600">{translationStats.failed}</div>
+                    <div className="text-muted-foreground">Falhas</div>
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
