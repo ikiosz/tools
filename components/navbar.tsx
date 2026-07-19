@@ -50,7 +50,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-sm">
-      <div className="flex h-16 items-center justify-between px-6">
+      <div className="flex h-14 items-center justify-between px-6">
         {/* Left side - Logo */}
         <div className="flex items-center w-1/4">
           <Link href="/" className="flex items-center gap-2">
@@ -67,29 +67,31 @@ export function Navbar() {
 
         {/* Center - Navigation */}
         <div className="hidden md:flex items-center justify-center w-2/4">
-          <nav className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 backdrop-blur-sm">
-            {[
-              { href: "/", label: t("Navbar.home") },
-              { href: "/files", label: t("Navbar.files") },
-              { href: "/plans", label: t("Navbar.becomeSupporter") },
-              { href: "/about", label: t("Navbar.about") },
-              { href: "/changelog", label: t("Navbar.changelog") },
-            ].map((item) => {
-              const active = pathname === item.href
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
-                    active
-                      ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/30"
-                      : "text-muted-foreground hover:bg-white/10 hover:text-foreground"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              )
-            })}
+          <nav className="flex space-x-8">
+            <Link
+              href="/"
+              className={`text-sm font-medium ${
+                pathname === "/" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              } transition-colors`}
+            >
+              {t("Navbar.home")}
+            </Link>
+            <Link
+              href="/about"
+              className={`text-sm font-medium ${
+                pathname === "/about" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              } transition-colors`}
+            >
+              {t("Navbar.about")}
+            </Link>
+            <Link
+              href="/changelog"
+              className={`text-sm font-medium ${
+                pathname === "/changelog" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              } transition-colors`}
+            >
+              {t("Navbar.changelog")}
+            </Link>
           </nav>
         </div>
 
