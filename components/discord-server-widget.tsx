@@ -15,44 +15,40 @@ interface DiscordServerData {
 }
 
 export function DiscordServerWidget() {
+  // Valores de reserva, exibidos só se o Discord estiver indisponível.
   const [serverData, setServerData] = useState<DiscordServerData>({
-    name: "Tools Help rAthena",
-    members: 0,
-    online: 0,
+    name: "Help rAthena",
+    members: 932,
+    online: 200,
   })
 
-  const generateRealisticData = () => {
-    // Data base com 940 membros
-    const baseDate = new Date("2026-07-19")
-    const currentDate = new Date()
-    const msPerDay = 1000 * 60 * 60 * 24
-    const daysDiff = Math.max(0, Math.floor((currentDate.getTime() - baseDate.getTime()) / msPerDay))
-
-    // Crescimento diário de 3-5 membros
-    const dailyGrowth = Math.floor(Math.random() * 3) + 3 // 3-5 aleatório
-    const totalGrowth = daysDiff * dailyGrowth
-    const totalMembers = 940 + totalGrowth
-
-    // Online count varies between 190-230 throughout the day
-    const baseOnline = 190
-    const maxVariation = 40 // 190-230 range
-    const onlineCount = baseOnline + Math.floor(Math.random() * maxVariation)
-
-    setServerData({
-      name: "Help rAthena",
-      members: totalMembers,
-      online: onlineCount,
-    })
-  }
-
   useEffect(() => {
-    // Generate initial data
-    generateRealisticData()
+    let ativo = true
 
-    // Update online count every 2-3 minutes to simulate real activity
-    const interval = setInterval(generateRealisticData, Math.random() * 60000 + 120000) // 2-3 minutes
+    const fetchDiscord = async () => {
+      try {
+        const res = await fetch("/api/discord-stats")
+        const data = await res.json()
+        if (ativo && data?.members != null) {
+          setServerData({
+            name: data.name || "Help rAthena",
+            members: data.members,
+            online: data.online ?? 0,
+          })
+        }
+      } catch (e) {
+        // mantém os valores de reserva
+      }
+    }
 
-    return () => clearInterval(interval)
+    // Busca a contagem real do Discord e atualiza a cada 5 minutos.
+    fetchDiscord()
+    const interval = setInterval(fetchDiscord, 5 * 60 * 1000)
+
+    return () => {
+      ativo = false
+      clearInterval(interval)
+    }
   }, [])
 
   return (
