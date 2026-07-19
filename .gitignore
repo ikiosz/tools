@@ -1,3 +1,9 @@
 node_modules/
 .next/
-.env*
+.env
+.env.local
+.env*.local
+.env.production
+.env.development
+# Mantém o modelo versionado
+!.env.example
