@@ -21,23 +21,18 @@ export default function Home() {
   return (
     <main className="min-h-screen theme-gradient flex flex-col">
       <div className="container mx-auto px-4 py-8 flex-grow">
-        <div className="flex flex-col items-center justify-center py-16 animate-fade-in-up">
-          <div className="relative mb-8">
-            <div className="absolute inset-0 -z-10 blur-3xl opacity-70 glow-primary rounded-full" />
+        <div className="flex flex-col items-center justify-center py-12">
+          <div className="mb-6">
             <Image
               src={logoSrc || "/placeholder.svg"}
               alt="Tools Help rAthena Logo"
               width={200}
               height={200}
-              className="rounded-2xl drop-shadow-2xl"
+              className="rounded-md"
             />
           </div>
-          <h1 className="text-5xl md:text-6xl font-extrabold text-center mb-4 tracking-tight text-gradient">
-            Tools Help rAthena
-          </h1>
-          <p className="text-lg md:text-xl text-center max-w-2xl mb-8 text-muted-foreground">
-            {t("Home.subtitle")}
-          </p>
+          <h1 className="text-4xl font-bold text-center mb-4">Tools Help rAthena</h1>
+          <p className="text-xl text-center max-w-2xl mb-6">{t("Home.subtitle")}</p>
           <DiscordServerWidget />
         </div>
 

@@ -40,7 +40,7 @@ export function Navbar() {
 
   if (status === "loading") {
     return (
-      <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/70 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-sm">
         <div className="flex h-14 items-center px-4">
           <div className="h-8 w-36 rounded-md bg-muted animate-pulse" />
         </div>
@@ -61,7 +61,7 @@ export function Navbar() {
               height={28}
               className="rounded-md"
             />
-            <span className="text-lg font-bold text-gradient">{t("Navbar.title")}</span>
+            <span className="text-lg font-bold">{t("Navbar.title")}</span>
           </Link>
         </div>
 
