@@ -6,23 +6,15 @@ const dbConfig = {
   user: process.env.DB_USER || "ragnarok",
   password: process.env.DB_PASSWORD || "ragnarok",
   database: process.env.DB_NAME || "rathena_tools",
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
 }
 
-// Função para executar consultas SQL
-export async function query(sql: string, params?: any[]) {
-  const connection = await mysql.createConnection(dbConfig)
-  try {
-    const [results] = await connection.execute(sql, params)
-    return results
-  } finally {
-    await connection.end()
-  }
-}
-
-// Pool de conexões para melhor performance
+// Pool único de conexões, reutilizado em toda a aplicação.
 const pool = mysql.createPool(dbConfig)
 
-// Função para executar consultas SQL usando o pool
+// Função para executar consultas SQL usando o pool.
 export async function queryPool(sql: string, params?: any[]) {
   try {
     const [results] = await pool.execute(sql, params)
@@ -32,5 +24,9 @@ export async function queryPool(sql: string, params?: any[]) {
     throw error
   }
 }
+
+// Mantido por compatibilidade: agora usa o mesmo pool em vez de abrir
+// uma conexão nova a cada chamada.
+export const query = queryPool
 
 export default { query, queryPool }

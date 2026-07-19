@@ -15,10 +15,10 @@ async function getCategories(): Promise<
 > {
 	try {
 		const categories = (await queryPool(
-			`SELECT c.id, c.name, c.description, c.created_at, 
-	   COUNT(fcr.file_id) as file_count
+			`SELECT c.id, c.name, c.description, c.created_at,
+	   COUNT(f.id) as file_count
 	   FROM file_categories c
-	   LEFT JOIN file_category_relations fcr ON c.id = fcr.category_id
+	   LEFT JOIN files f ON f.category_id = c.id
 	   GROUP BY c.id
 	   ORDER BY c.name ASC`
 		)) as {

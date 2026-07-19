@@ -1,4 +1,5 @@
 import { queryPool } from '@/lib/db';
+import { requireAdmin } from '@/lib/require-admin';
 import { NextResponse } from 'next/server';
 
 export async function PUT(
@@ -6,6 +7,9 @@ export async function PUT(
 	{ params }: { params: { id: string } }
 ) {
 	try {
+		const guard = await requireAdmin();
+		if ('response' in guard) return guard.response;
+
 		const userId = (await params).id;
 
 		// Primeiro, verificamos o status atual do usuário

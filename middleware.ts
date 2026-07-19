@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { auth } from "@/lib/auth"
-import { getLocationFromIP, getLocationFromIPAlternative } from "@/lib/geo-location"
 
 export async function middleware(request: NextRequest) {
   const session = await auth()
@@ -23,13 +22,10 @@ export async function middleware(request: NextRequest) {
       const isNewLogin = !request.cookies.has("logged_in")
 
       if (isNewLogin) {
-        // Obter localização baseada no IP
-        let location = await getLocationFromIP(ip)
-
-        // Se o primeiro serviço falhar, tentar o alternativo
-        if (!location) {
-          location = await getLocationFromIPAlternative(ip)
-        }
+        // A localização é resolvida pelo endpoint de histórico (fora do caminho
+        // do request) para não bloquear o carregamento da página com uma
+        // chamada HTTP externa de geolocalização.
+        const location = null
 
         // Determinar informações do dispositivo
         let deviceInfo = "Desconhecido"

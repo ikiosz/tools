@@ -1,4 +1,5 @@
 import { queryPool } from '@/lib/db';
+import { requireAdmin } from '@/lib/require-admin';
 import { NextResponse } from 'next/server';
 
 // Função para excluir um arquivo
@@ -7,6 +8,9 @@ export async function DELETE(
 	{ params }: { params: { id: string } }
 ) {
 	try {
+		const guard = await requireAdmin();
+		if ('response' in guard) return guard.response;
+
 		// Certifique-se de que params está disponível antes de acessar suas propriedades
 		if (!params || !params.id) {
 			return NextResponse.json(
@@ -55,6 +59,9 @@ export async function PUT(
 	{ params }: { params: { id: string } }
 ) {
 	try {
+		const guard = await requireAdmin();
+		if ('response' in guard) return guard.response;
+
 		// Certifique-se de que params está disponível antes de acessar suas propriedades
 		if (!params || !params.id) {
 			return NextResponse.json(

@@ -1,14 +1,23 @@
 import { query } from '@/lib/db';
+import { verifyPassword } from '@/lib/password';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
 	try {
 		const { email, password } = await request.json();
 
+		if (!email || !password) {
+			return NextResponse.json(
+				{ success: false, message: 'Email ou senha incorretos' },
+				{ status: 401 }
+			);
+		}
+
 		// Buscar usuário pelo email
-		const users = (await query('SELECT * FROM users WHERE email = ?', [
-			email,
-		])) as any[];
+		const users = (await query(
+			'SELECT id, name, email, password, role, is_premium FROM users WHERE email = ?',
+			[email]
+		)) as any[];
 
 		if (users.length === 0) {
 			return NextResponse.json(
@@ -19,8 +28,9 @@ export async function POST(request: Request) {
 
 		const user = users[0];
 
-		// Verificar senha sem criptografia
-		if (password !== user.password) {
+		// Verificar senha (compatível com bcrypt e senhas legadas)
+		const passwordOk = await verifyPassword(password, user.password);
+		if (!passwordOk) {
 			return NextResponse.json(
 				{ success: false, message: 'Email ou senha incorretos' },
 				{ status: 401 }

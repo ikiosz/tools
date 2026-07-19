@@ -6,18 +6,17 @@ export async function GET(request: Request, { params }: { params: { id: string }
     const categoryId = params.id
 
     // Verificar se a categoria existe
-    const category = await queryPool(`SELECT id, name FROM file_categories WHERE id = ?`, [categoryId])
+    const category = (await queryPool(`SELECT id, name FROM file_categories WHERE id = ?`, [categoryId])) as any[]
 
     if (!category || category.length === 0) {
       return NextResponse.json({ success: false, message: "Categoria não encontrada" }, { status: 404 })
     }
 
-    // Buscar arquivos da categoria
+    // Buscar arquivos da categoria (via coluna files.category_id)
     const files = await queryPool(
-      `SELECT f.* 
+      `SELECT f.*
        FROM files f
-       JOIN file_category_relations fcr ON f.id = fcr.file_id
-       WHERE fcr.category_id = ?
+       WHERE f.category_id = ?
        ORDER BY f.created_at DESC`,
       [categoryId],
     )

@@ -4,6 +4,7 @@ import Google from "next-auth/providers/google"
 import Discord from "next-auth/providers/discord"
 import Credentials from "next-auth/providers/credentials"
 import { query, queryPool } from "@/lib/db"
+import { verifyPassword, hashPassword, isHashed } from "@/lib/password"
 
 export const authConfig: NextAuthConfig = {
   providers: [
@@ -35,7 +36,19 @@ export const authConfig: NextAuthConfig = {
 
           const user = users[0]
 
-          if (credentials.password !== user.password) return null
+          const passwordOk = await verifyPassword(credentials.password as string, user.password)
+          if (!passwordOk) return null
+
+          // Migração gradual: se a senha ainda estava em texto puro,
+          // grava o hash agora que sabemos que ela está correta.
+          if (!isHashed(user.password)) {
+            try {
+              const hashed = await hashPassword(credentials.password as string)
+              await queryPool("UPDATE users SET password = ? WHERE id = ?", [hashed, user.id])
+            } catch (e) {
+              console.error("Falha ao migrar senha para hash:", e)
+            }
+          }
 
           return {
             id: user.id,

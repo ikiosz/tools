@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 
     // Registrar o download no histórico (se o usuário estiver autenticado)
     if (userId) {
-      await query("INSERT INTO downloadHistory (fileId, userId, downloadDate) VALUES (?, ?, ?)", [
+      await query("INSERT INTO download_history (file_id, user_id, download_date) VALUES (?, ?, ?)", [
         fileId,
         userId,
         currentDate,

@@ -2,11 +2,16 @@ import { NextResponse } from "next/server"
 import { queryPool } from "@/lib/db"
 
 // Registrar uma nova visita
-export async function POST() {
+export async function POST(request: Request) {
   try {
+    const ipAddress =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "0.0.0.0"
+
     await queryPool(
       "INSERT INTO visits (visit_date, ip_address) VALUES (NOW(), ?)",
-      ["127.0.0.1"], // Em um ambiente real, usaríamos o IP real do visitante
+      [ipAddress],
     )
 
     return NextResponse.json({ success: true })

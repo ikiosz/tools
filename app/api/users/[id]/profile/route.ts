@@ -1,4 +1,5 @@
 import { queryPool } from '@/lib/db';
+import { auth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 
 export async function PUT(
@@ -10,9 +11,19 @@ export async function PUT(
 		const awaitedParams = await params;
 		const { id: userId } = awaitedParams;
 
+		// Só o próprio usuário ou um admin pode editar este perfil
+		const session = await auth();
+		if (!session?.user) {
+			return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+		}
+		if (
+			String((session.user as any).id) !== String(userId) &&
+			(session.user as any).role !== 'admin'
+		) {
+			return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+		}
+
 		const { name, email } = await request.json();
-		console.log('ID do usuário:', userId);
-		console.log('Dados recebidos:', { name, email });
 		// Validação básica
 		if (!name || !email) {
 			return NextResponse.json(
@@ -20,8 +31,6 @@ export async function PUT(
 				{ status: 400 }
 			);
 		}
-
-		console.log('Dados recebidos:', { name, email });
 
 		// Verificar se o usuário existe
 		const [userExists] = (await queryPool(

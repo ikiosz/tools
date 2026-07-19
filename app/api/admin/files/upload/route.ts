@@ -1,8 +1,12 @@
 import { queryPool } from '@/lib/db';
+import { requireAdmin } from '@/lib/require-admin';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
 	try {
+		const guard = await requireAdmin();
+		if ('response' in guard) return guard.response;
+
 		const { name, description, access, fileUrl, imageUrl, categoryId } =
 			await request.json();
 
@@ -20,21 +24,15 @@ export async function POST(request: Request) {
 			? 'image'
 			: 'file';
 
-		// Inserir o arquivo no banco de dados
+		// Inserir o arquivo no banco de dados (categoria via coluna category_id)
 		const result = await queryPool(
-			`INSERT INTO files 
-       (name, description, access, url, image_url, type, created_at, downloads) 
-       VALUES (?, ?, ?, ?, ?, ?, NOW(), 0)`,
-			[name, description, access, fileUrl, imageUrl || null, fileType]
+			`INSERT INTO files
+       (name, description, access, url, image_url, type, category_id, created_at, downloads)
+       VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), 0)`,
+			[name, description, access, fileUrl, imageUrl || null, fileType, categoryId]
 		);
 
 		const fileId = (result as any).insertId;
-
-		// Criar a relação entre arquivo e categoria
-		await queryPool(
-			`INSERT INTO file_category_relations (file_id, category_id) VALUES (?, ?)`,
-			[fileId, categoryId]
-		);
 
 		return NextResponse.json({
 			success: true,
