@@ -7,7 +7,6 @@ import SessionAuthProvider from '@/contexts/auth';
 import I18nProvider from '@/providers/i18n-provider';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
-import Script from 'next/script'; // ⬅️ importar
 import type React from 'react';
 import { ADSENSE_CLIENT } from '@/lib/adsense';
 import './globals.css';
@@ -29,10 +28,8 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
-        {/* AdSense verification */}
-        <Script
-          id="adsense-init"
-          strategy="afterInteractive"
+        {/* AdSense: tag <script> real no HTML para o robô de verificação encontrar */}
+        <script
           async
           src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
           crossOrigin="anonymous"
