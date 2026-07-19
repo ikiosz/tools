@@ -13,9 +13,54 @@ import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
 
+const SITE_URL = 'https://www.helprathenabrasil.com.br';
+const SITE_DESCRIPTION =
+  'Ferramentas, downloads e tutoriais para administradores de servidores rAthena (Ragnarok Online). Geradores de scripts, editores, tradutores e muito mais.';
+
 export const metadata: Metadata = {
-  title: 'Tools Help rAthena',
-  description: 'Tools to help rAthena server administrators',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'Tools Help rAthena — Ferramentas para servidores de Ragnarok',
+    template: '%s | Tools Help rAthena',
+  },
+  description: SITE_DESCRIPTION,
+  keywords: [
+    'rAthena',
+    'Ragnarok Online',
+    'servidor de Ragnarok',
+    'ferramentas rAthena',
+    'emulador Ragnarok',
+    'scripts NPC',
+    'private server Ragnarok',
+    'Tools Help rAthena',
+  ],
+  applicationName: 'Tools Help rAthena',
+  authors: [{ name: 'AlfheiM' }],
+  alternates: {
+    canonical: SITE_URL,
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'pt_BR',
+    url: SITE_URL,
+    siteName: 'Tools Help rAthena',
+    title: 'Tools Help rAthena — Ferramentas para servidores de Ragnarok',
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: '/logo-new.png',
+        width: 512,
+        height: 512,
+        alt: 'Tools Help rAthena',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Tools Help rAthena',
+    description: SITE_DESCRIPTION,
+    images: ['/logo-new.png'],
+  },
   icons: {
     icon: '/favicon.ico',
     apple: '/apple-touch-icon.png',

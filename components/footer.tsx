@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useState } from "react"
 
 export function Footer() {
@@ -38,15 +39,17 @@ export function Footer() {
 
   return (
     <footer className="w-full border-t border-border bg-background py-4 mt-auto">
-      <div className="container mx-auto px-4 flex items-center justify-between">
-
-        {/* Texto principal do rodapé */}
-        <div className="flex-grow text-center text-sm text-muted-foreground">
-          <p>
-            Tools Help rAthena. Todos os direitos reservados. Desenvolvido por AlfheiM.
-          </p>
-        </div>
-
+      <div className="container mx-auto px-4 flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+        <p>Tools Help rAthena. Todos os direitos reservados. Desenvolvido por AlfheiM.</p>
+        <nav className="flex items-center gap-4">
+          <Link href="/privacidade" className="hover:text-foreground transition-colors">
+            Política de Privacidade
+          </Link>
+          <span aria-hidden>·</span>
+          <Link href="/termos" className="hover:text-foreground transition-colors">
+            Termos de Uso
+          </Link>
+        </nav>
       </div>
     </footer>
   )
