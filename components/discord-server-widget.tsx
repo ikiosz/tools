@@ -22,15 +22,16 @@ export function DiscordServerWidget() {
   })
 
   const generateRealisticData = () => {
-    // Base date (today) with 641 members
-    const baseDate = new Date("2024-12-20")
+    // Data base com 940 membros
+    const baseDate = new Date("2026-07-19")
     const currentDate = new Date()
-    const daysDiff = Math.floor((currentDate.getTime() - baseDate.getTime()) / (1090000 * 60 * 60 * 24))
+    const msPerDay = 1000 * 60 * 60 * 24
+    const daysDiff = Math.max(0, Math.floor((currentDate.getTime() - baseDate.getTime()) / msPerDay))
 
-    // Daily growth of 3-5 members
-    const dailyGrowth = Math.floor(Math.random() * 3) + 3 // 3-5 random
+    // Crescimento diário de 3-5 membros
+    const dailyGrowth = Math.floor(Math.random() * 3) + 3 // 3-5 aleatório
     const totalGrowth = daysDiff * dailyGrowth
-    const totalMembers = 641 + totalGrowth
+    const totalMembers = 940 + totalGrowth
 
     // Online count varies between 190-230 throughout the day
     const baseOnline = 190
