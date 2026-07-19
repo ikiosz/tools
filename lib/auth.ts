@@ -100,34 +100,29 @@ export const authConfig: NextAuthConfig = {
       return true
     },
     async jwt({ token, account, user, profile }) {
-      // Para logins com Google
-      if (account?.provider === "google") {
-        token.id = profile?.sub as string
-        token.name = (profile?.name as string) || user.name
-        token.email = (profile?.email as string) || user.email
-        token.role = "user"
-        token.is_premium = false
-        token.isOAuth = true
+      // Só no login inicial (quando há `account`). Vale para TODOS os provedores
+      // (Google, Discord e credenciais): carrega o usuário real do banco pelo email
+      // e usa o id do banco — não o id do provedor.
+      if (account) {
+        const email =
+          (profile?.email as string) || (user?.email as string) || (token.email as string)
 
-        const existingUser = (await queryPool(
-          "SELECT * FROM users WHERE email = ?",
-          [profile?.email]
-        )) as any[]
+        if (email) {
+          const rows = (await queryPool(
+            "SELECT id, name, email, role, is_premium FROM users WHERE email = ?",
+            [email]
+          )) as any[]
 
-        if (existingUser.length > 0) {
-          token.role = existingUser[0].role
-          token.is_premium = !!existingUser[0].is_premium
+          if (rows.length > 0) {
+            const dbUser = rows[0]
+            token.id = dbUser.id
+            token.name = dbUser.name
+            token.email = dbUser.email
+            token.role = dbUser.role
+            token.is_premium = !!dbUser.is_premium
+            token.isOAuth = account.provider !== "credentials"
+          }
         }
-      }
-
-      // Para credenciais normais
-      if (user && account?.provider === "credentials") {
-        token.id = user.id
-        token.name = user.name
-        token.email = user.email
-        token.role = (user as any).role
-        token.is_premium = (user as any).is_premium
-        token.isOAuth = false
       }
 
       return token
@@ -137,9 +132,31 @@ export const authConfig: NextAuthConfig = {
         ;(session.user as any).id = token.id || ""
         ;(session.user as any).name = token.name || ""
         ;(session.user as any).email = token.email || ""
-        ;(session.user as any).role = token.role || "user"
-        ;(session.user as any).is_premium = token.is_premium || false
         ;(session.user as any).isOAuth = token.isOAuth || false
+
+        // Lê role e is_premium frescos do banco a cada sessão, para que virar
+        // apoiador (ou admin) reflita na hora, sem o usuário precisar deslogar.
+        // Vale para qualquer provedor de login.
+        let role = (token.role as string) || "user"
+        let isPremium = !!token.is_premium
+
+        if (token.id) {
+          try {
+            const rows = (await queryPool(
+              "SELECT role, is_premium FROM users WHERE id = ?",
+              [token.id]
+            )) as any[]
+            if (rows.length > 0) {
+              role = rows[0].role
+              isPremium = !!rows[0].is_premium
+            }
+          } catch (e) {
+            // Em caso de erro no banco, mantém os valores do token
+          }
+        }
+
+        ;(session.user as any).role = role
+        ;(session.user as any).is_premium = isPremium
       }
       return session
     },
