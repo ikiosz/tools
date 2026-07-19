@@ -1,5 +1,6 @@
 import NextAuth from "next-auth"
 import type { NextAuthConfig } from "next-auth"
+import Google from "next-auth/providers/google"
 import Discord from "next-auth/providers/discord"
 import Credentials from "next-auth/providers/credentials"
 import { query, queryPool } from "@/lib/db"
@@ -7,7 +8,10 @@ import { verifyPassword, hashPassword, isHashed } from "@/lib/password"
 
 export const authConfig: NextAuthConfig = {
   providers: [
-    // Google desativado por enquanto — reativar quando quiser.
+    Google({
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
     Discord({
       clientId: process.env.DISCORD_CLIENT_ID!,
       clientSecret: process.env.DISCORD_CLIENT_SECRET!,
