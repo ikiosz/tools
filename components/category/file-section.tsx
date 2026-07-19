@@ -674,20 +674,20 @@ export function FileSection() {
 				open={!!selectedFile}
 				onOpenChange={(open) => !open && setSelectedFile(null)}
 			>
-				<DialogContent className="sm:max-w-md md:max-w-lg bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white">
+				<DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md md:max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white">
 					<DialogHeader>
-						<DialogTitle className="flex items-center justify-between text-xl">
-							<span className="text-gray-900 dark:text-white">
+						<DialogTitle className="flex items-start justify-between gap-2 text-lg sm:text-xl">
+							<span className="text-gray-900 dark:text-white min-w-0 break-words">
 								{selectedFile?.name}
 							</span>
 							{selectedFile?.access === 'apoiador' ? (
-								<Badge className="bg-amber-600 text-white">
+								<Badge className="bg-amber-600 text-white shrink-0">
 									<Crown className="h-3 w-3 mr-1" /> Apoiador
 								</Badge>
 							) : (
 								<Badge
 									variant="outline"
-									className="bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-500 border-green-300 dark:border-green-800"
+									className="bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-500 border-green-300 dark:border-green-800 shrink-0"
 								>
 									Free
 								</Badge>
@@ -740,7 +740,7 @@ export function FileSection() {
 								</div>
 							</div>
 
-							<div className="grid grid-cols-2 gap-4">
+							<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 								<div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-lg">
 									<h4 className="text-sm font-medium mb-2 text-blue-600 dark:text-blue-400 flex items-center gap-2">
 										<FileType className="h-4 w-4" /> Tipo:
