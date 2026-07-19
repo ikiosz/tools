@@ -158,13 +158,33 @@ export function NpcTeleporterGenerator() {
         return
       }
 
+      // Sanitize an id so it can be used as a script label
+      const makeLabel = (id: string) => {
+        let label = String(id).replace(/[^A-Za-z0-9_]/g, "_")
+        if (/^[0-9]/.test(label)) label = "L_" + label
+        return label.toUpperCase()
+      }
+
+      // A category is only "active" for menu/switch/label purposes when it is
+      // enabled AND has at least one destination. This keeps the menu option,
+      // the switch case (goto LABEL) and the LABEL: definition consistent.
+      const hasCities = enableCities && cityLocations.length > 0
+      const hasFields = enableFields && fieldLocations.length > 0
+      const hasCaves = enableCaves && caveLocations.length > 0
+
+      // Safe defaults for the NPC header to avoid malformed output
+      const safeX = npcX.trim() || "0"
+      const safeY = npcY.trim() || "0"
+      const safeDir = npcDirection.trim() || "4"
+      const safeSprite = npcSprite.trim() || "494"
+
       // Count enabled categories
-      const enabledCategories = [enableCities, enableFields, enableCaves].filter(Boolean).length
+      const enabledCategories = [hasCities, hasFields, hasCaves].filter(Boolean).length
 
       if (enabledCategories === 0) {
         toast({
           title: "Erro",
-          description: "Ative pelo menos uma categoria (Cidades, Campos ou Cavernas)",
+          description: "Ative pelo menos uma categoria (Cidades, Campos ou Cavernas) e adicione ao menos um destino",
           variant: "destructive",
         })
         return
@@ -200,7 +220,7 @@ function\tscript\tF_TeleWarp\t{
 
       // Main NPC
       script += `// NPC ---------------------------------------------------------
-${npcMap},${npcX},${npcY},${npcDirection}\tscript\t${npcName}\t${npcSprite},{
+${npcMap},${safeX},${safeY},${safeDir}\tscript\t${npcName}\t${safeSprite},{
 
 \t//--------------------------------------------
 \t// Menu principal
@@ -214,9 +234,9 @@ ${npcMap},${npcX},${npcY},${npcDirection}\tscript\t${npcName}\t${npcSprite},{
 
       // Build the select options based on enabled categories
       const selectOptions = []
-      if (enableCities) selectOptions.push(`\t\t"Cidades"`)
-      if (enableFields) selectOptions.push(`\t\t"Campos"`)
-      if (enableCaves) selectOptions.push(`\t\t"Cavernas"`)
+      if (hasCities) selectOptions.push(`\t\t"Cidades"`)
+      if (hasFields) selectOptions.push(`\t\t"Campos"`)
+      if (hasCaves) selectOptions.push(`\t\t"Cavernas"`)
 
       // Add last warp option if enabled
       if (enableLastWarp) {
@@ -229,17 +249,17 @@ ${npcMap},${npcX},${npcY},${npcDirection}\tscript\t${npcName}\t${npcSprite},{
       script += "\tswitch (.@s) {\n"
       let caseNumber = 1
 
-      if (enableCities) {
+      if (hasCities) {
         script += `\tcase ${caseNumber}:  goto CIDADES;\n`
         caseNumber++
       }
 
-      if (enableFields) {
+      if (hasFields) {
         script += `\tcase ${caseNumber}:  goto CAMPOS;\n`
         caseNumber++
       }
 
-      if (enableCaves) {
+      if (hasCaves) {
         script += `\tcase ${caseNumber}:  goto CAVERNAS;\n`
         caseNumber++
       }
@@ -251,7 +271,7 @@ ${npcMap},${npcX},${npcY},${npcDirection}\tscript\t${npcName}\t${npcSprite},{
       script += "\t}\n\n"
 
       // Add cities section if enabled
-      if (enableCities && cityLocations.length > 0) {
+      if (hasCities) {
         script += `//------------------------------------------------------------
 // CIDADES (ordem alfabética)
 //------------------------------------------------------------
@@ -260,14 +280,14 @@ CIDADES:
 \tmes "Escolha a cidade:";
 \tnext;
 \tmenu
-${cityLocations.map((loc) => `\t\t"${loc.name}",\t\t${loc.id.toUpperCase()},`).join("\n")}
+${cityLocations.map((loc) => `\t\t"${loc.name}",\t\t${makeLabel(loc.id)},`).join("\n")}
 \t\t"« Voltar",\t\t-;
 \tclose;
 
 ${cityLocations
   .map(
     (loc) =>
-      `${loc.id.toUpperCase()}:\t${
+      `${makeLabel(loc.id)}:\t${
         enableLastWarp ? 'callfunc "F_TeleWarp"' : "warp"
       }, "${loc.map}",\t${loc.x},${loc.y};\tend;`,
   )
@@ -277,7 +297,7 @@ ${cityLocations
       }
 
       // Add fields section if enabled
-      if (enableFields && fieldLocations.length > 0) {
+      if (hasFields) {
         script += `//------------------------------------------------------------
 // CAMPOS (ordem alfabética)
 //------------------------------------------------------------
@@ -286,14 +306,14 @@ CAMPOS:
 \tmes "Escolha o campo:";
 \tnext;
 \tmenu
-${fieldLocations.map((loc) => `\t\t"${loc.name}",\t${loc.id.toUpperCase()},`).join("\n")}
+${fieldLocations.map((loc) => `\t\t"${loc.name}",\t${makeLabel(loc.id)},`).join("\n")}
 \t\t"« Voltar",\t\t\t\t-;
 \tclose;
 
 ${fieldLocations
   .map(
     (loc) =>
-      `${loc.id.toUpperCase()}:\t${
+      `${makeLabel(loc.id)}:\t${
         enableLastWarp ? 'callfunc "F_TeleWarp"' : "warp"
       }, "${loc.map}",\t${loc.x},${loc.y};\tend;`,
   )
@@ -303,7 +323,7 @@ ${fieldLocations
       }
 
       // Add caves section if enabled
-      if (enableCaves && caveLocations.length > 0) {
+      if (hasCaves) {
         script += `//------------------------------------------------------------
 // CAVERNAS (ordem alfabética)
 //------------------------------------------------------------
@@ -312,14 +332,14 @@ CAVERNAS:
 \tmes "Escolha a caverna ou dungeon:";
 \tnext;
 \tmenu
-${caveLocations.map((loc) => `\t\t"${loc.name}",\t\t${loc.id.toUpperCase()},`).join("\n")}
+${caveLocations.map((loc) => `\t\t"${loc.name}",\t\t${makeLabel(loc.id)},`).join("\n")}
 \t\t"« Voltar",\t\t\t\t-;
 \tclose;
 
 ${caveLocations
   .map(
     (loc) =>
-      `${loc.id.toUpperCase()}:\t${
+      `${makeLabel(loc.id)}:\t${
         enableLastWarp ? 'callfunc "F_TeleWarp"' : "warp"
       }, "${loc.map}",\t${loc.x},${loc.y};\tend;`,
   )

@@ -20,6 +20,7 @@ export function CsvConverter() {
   const { toast } = useToast()
   const [csvData, setCsvData] = useState<CsvRow[]>([])
   const [fileName, setFileName] = useState<string>("msgstringtable.csv")
+  const [delimiter, setDelimiter] = useState<string>(",")
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleFileSelect = useCallback(
@@ -57,26 +58,19 @@ export function CsvConverter() {
     const lines = csvText.split("\n")
     const data: CsvRow[] = []
 
+    // Detectar delimitador: msgstringtable usa "#", CSV usa ","
+    const detectedDelimiter = lines.some((line) => line.includes("#")) ? "#" : ","
+    setDelimiter(detectedDelimiter)
+
     for (let i = 0; i < lines.length; i++) {
       if (!lines[i].trim()) continue
 
-      const values = lines[i].split(",")
+      const values = lines[i].split(detectedDelimiter)
       if (values && values.length >= 2) {
         const id = values[0].trim()
-        const text = values.slice(1).join(",").trim()
+        const text = values.slice(1).join(detectedDelimiter).trim()
 
-        // Try to decode the text if it appears to be Base64 encoded
-        let decodedText = text
-        try {
-          if (/^[A-Za-z0-9+/=]+$/.test(text)) {
-            decodedText = decodeURIComponent(escape(atob(text)))
-          }
-        } catch (e) {
-          // If decoding fails, use the original text
-          decodedText = text
-        }
-
-        data.push({ id, text: decodedText })
+        data.push({ id, text })
       }
     }
     return data
@@ -103,23 +97,8 @@ export function CsvConverter() {
   }, [])
 
   const downloadCsv = useCallback(() => {
-    // When saving, we need to encode the text values back to Base64
-    const csvContent = csvData
-      .map((row) => {
-        let outputText = row.text
-
-        // Only encode if the ID is in Base64 format (indicating we should encode the text too)
-        if (/^[A-Za-z0-9+/=]+$/.test(row.id)) {
-          try {
-            outputText = btoa(unescape(encodeURIComponent(row.text)))
-          } catch (e) {
-            console.error("Error encoding text:", e)
-          }
-        }
-
-        return `${row.id},${outputText}`
-      })
-      .join("\n")
+    // Salvar o conteúdo como texto puro, preservando o delimitador de origem
+    const csvContent = csvData.map((row) => `${row.id}${delimiter}${row.text}`).join("\n")
 
     const blob = new Blob([csvContent], { type: "text/csv" })
     const url = URL.createObjectURL(blob)
@@ -135,7 +114,7 @@ export function CsvConverter() {
       title: "Download iniciado",
       description: "Arquivo CSV está sendo baixado.",
     })
-  }, [csvData, fileName, toast])
+  }, [csvData, fileName, delimiter, toast])
 
   return (
     <div className="space-y-6 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg p-6">

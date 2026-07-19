@@ -307,11 +307,11 @@ export function MapCacheEditor() {
 
       // Analisar o arquivo com a versão detectada
       try {
-        parseMapCache(buffer, version)
+        const parsed = parseMapCache(buffer, version)
 
         toast({
           title: "Arquivo carregado com sucesso",
-          description: `${maps.length} mapas encontrados no arquivo. Versão detectada: ${versionInfo[version].name}`,
+          description: `${parsed.length} mapas encontrados no arquivo. Versão detectada: ${versionInfo[version].name}`,
         })
       } catch (parseError) {
         console.error("Erro no parsing inicial, tentando outras versões:", parseError)
@@ -325,7 +325,7 @@ export function MapCacheEditor() {
 
           try {
             console.log(`Tentando versão alternativa: ${tryVersion}`)
-            parseMapCache(buffer, tryVersion)
+            const parsedAlt = parseMapCache(buffer, tryVersion)
             // Se chegou aqui, conseguiu parsear com sucesso
             setSelectedVersion(tryVersion)
             setDetectedVersion(tryVersion)
@@ -333,7 +333,7 @@ export function MapCacheEditor() {
 
             toast({
               title: "Arquivo carregado com sucesso",
-              description: `${maps.length} mapas encontrados usando versão alternativa: ${versionInfo[tryVersion].name}`,
+              description: `${parsedAlt.length} mapas encontrados usando versão alternativa: ${versionInfo[tryVersion].name}`,
             })
 
             break
@@ -356,7 +356,7 @@ export function MapCacheEditor() {
             toast({
               title: "Formato não reconhecido",
               description: "Tente usar o formato personalizado para configurar manualmente os parâmetros de leitura.",
-              variant: "warning",
+              variant: "default",
             })
           } catch (e) {
             throw parseError // Re-lançar o erro original se nenhuma versão funcionou
@@ -537,6 +537,7 @@ export function MapCacheEditor() {
 
       console.log(`Processados com sucesso ${parsedMaps.length} mapas`)
       setMaps(parsedMaps)
+      return parsedMaps
     } catch (error) {
       console.error("Erro ao analisar o arquivo:", error)
       throw new Error(`Formato de arquivo inválido: ${error.message}`)
@@ -686,6 +687,12 @@ export function MapCacheEditor() {
     })
   }
 
+  // Converte o valor do input para inteiro, evitando NaN (que corromperia o .dat com 0 silenciosamente)
+  const toSafeInt = (value: string) => {
+    const n = Number.parseInt(value)
+    return Number.isNaN(n) ? 0 : n
+  }
+
   const formatSize = (size: number) => {
     if (size < 1024) return `${size} B`
     if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`
@@ -754,7 +761,7 @@ export function MapCacheEditor() {
                       <Input
                         type="number"
                         value={map.width}
-                        onChange={(e) => updateMapProperty(index, "width", Number.parseInt(e.target.value))}
+                        onChange={(e) => updateMapProperty(index, "width", toSafeInt(e.target.value))}
                         className="w-20 h-8"
                       />
                     </TableCell>
@@ -762,7 +769,7 @@ export function MapCacheEditor() {
                       <Input
                         type="number"
                         value={map.height}
-                        onChange={(e) => updateMapProperty(index, "height", Number.parseInt(e.target.value))}
+                        onChange={(e) => updateMapProperty(index, "height", toSafeInt(e.target.value))}
                         className="w-20 h-8"
                       />
                     </TableCell>
@@ -772,7 +779,7 @@ export function MapCacheEditor() {
                         <Input
                           type="number"
                           value={map.waterCells || 0}
-                          onChange={(e) => updateMapProperty(index, "waterCells", Number.parseInt(e.target.value))}
+                          onChange={(e) => updateMapProperty(index, "waterCells", toSafeInt(e.target.value))}
                           className="w-20 h-8"
                         />
                       </TableCell>
@@ -784,7 +791,7 @@ export function MapCacheEditor() {
                         <Input
                           type="number"
                           value={map.altitude || 0}
-                          onChange={(e) => updateMapProperty(index, "altitude", Number.parseInt(e.target.value))}
+                          onChange={(e) => updateMapProperty(index, "altitude", toSafeInt(e.target.value))}
                           className="w-20 h-8"
                         />
                       </TableCell>

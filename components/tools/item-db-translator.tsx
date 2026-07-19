@@ -14,8 +14,11 @@ import { Progress } from "@/components/ui/progress"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 
 // Constants for API URLs with CORS proxies
-const API_BASE_URL = "https://corsproxy.io/?" + encodeURIComponent("https://divine-pride.net/api")
-const FALLBACK_API_BASE_URL = "https://api.allorigins.win/raw?url=" + encodeURIComponent("https://divine-pride.net/api")
+// Prefixos dos proxies CORS. A URL de destino completa (path + apiKey) deve ser
+// montada primeiro e então codificada inteira com encodeURIComponent.
+const PRIMARY_PROXY = "https://corsproxy.io/?"
+const FALLBACK_PROXY = "https://api.allorigins.win/raw?url="
+const DIVINE_PRIDE_API = "https://divine-pride.net/api"
 
 // Define a type for the window with jsyaml
 declare global {
@@ -99,7 +102,8 @@ export function ItemDbTranslator() {
       addLog(`fetchItemName: Iniciando busca para item ID ${itemId}`)
       // Try with primary proxy first
       try {
-        const url = `${API_BASE_URL}/database/Item/${itemId}?apiKey=${apiKey}`
+        const targetUrl = `${DIVINE_PRIDE_API}/database/Item/${itemId}?apiKey=${apiKey}`
+        const url = `${PRIMARY_PROXY}${encodeURIComponent(targetUrl)}`
         addLog(`fetchItemName: Tentando buscar item ID ${itemId} com proxy primário...`)
 
         const response = await fetch(url, {
@@ -126,7 +130,8 @@ export function ItemDbTranslator() {
       } catch (primaryError) {
         // Try with fallback proxy
         addLog(`fetchItemName: Tentando proxy alternativo para item ID ${itemId}...`)
-        const fallbackUrl = `${FALLBACK_API_BASE_URL}/database/Item/${itemId}?apiKey=${apiKey}`
+        const fallbackTargetUrl = `${DIVINE_PRIDE_API}/database/Item/${itemId}?apiKey=${apiKey}`
+        const fallbackUrl = `${FALLBACK_PROXY}${encodeURIComponent(fallbackTargetUrl)}`
 
         const fallbackResponse = await fetch(fallbackUrl, {
           headers: {

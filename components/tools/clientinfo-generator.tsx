@@ -60,6 +60,15 @@ export function ClientInfoGenerator() {
     setAdminAccounts(adminAccounts.map((acc, i) => (i === index ? { aid: value } : acc)))
   }
 
+  const escapeXml = (value: string) => {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;")
+  }
+
   const generateXml = () => {
     if (!serverName || !serverAddress || !serverPort) {
       toast({
@@ -73,20 +82,20 @@ export function ClientInfoGenerator() {
     let xml = `<?xml version="1.0" encoding="euc-kr" ?>\n`
     xml += `<clientinfo>\n`
     xml += `\t<desc>Ragnarok Client Information</desc>\n`
-    xml += `\t<servicetype>${serviceType}</servicetype>\n`
-    xml += `\t<servertype>${serverType}</servertype>\n`
+    xml += `\t<servicetype>${escapeXml(serviceType)}</servicetype>\n`
+    xml += `\t<servertype>${escapeXml(serverType)}</servertype>\n`
     xml += `\t<connection>\n`
-    xml += `\t\t<display>${serverName}</display>\n`
-    xml += `\t\t<address>${serverAddress}</address>\n`
-    xml += `\t\t<port>${serverPort}</port>\n`
-    xml += `\t\t<version>${clientVersion}</version>\n`
-    xml += `\t\t<langtype>${langType}</langtype>\n`
-    xml += `\t\t<registrationweb>${registrationWeb}</registrationweb>\n`
+    xml += `\t\t<display>${escapeXml(serverName)}</display>\n`
+    xml += `\t\t<address>${escapeXml(serverAddress)}</address>\n`
+    xml += `\t\t<port>${escapeXml(serverPort)}</port>\n`
+    xml += `\t\t<version>${escapeXml(clientVersion)}</version>\n`
+    xml += `\t\t<langtype>${escapeXml(langType)}</langtype>\n`
+    xml += `\t\t<registrationweb>${escapeXml(registrationWeb)}</registrationweb>\n`
 
     if (loadingImages.length > 0) {
       xml += `\t\t<loading>\n`
       loadingImages.forEach((img) => {
-        xml += `\t\t\t<image>${img.filename}</image>\n`
+        xml += `\t\t\t<image>${escapeXml(img.filename)}</image>\n`
       })
       xml += `\t\t</loading>\n`
     }
@@ -95,7 +104,7 @@ export function ClientInfoGenerator() {
       xml += `\t\t<aid>\n`
       adminAccounts.forEach((acc) => {
         if (acc.aid) {
-          xml += `\t\t\t<admin>${acc.aid}</admin>\n`
+          xml += `\t\t\t<admin>${escapeXml(acc.aid)}</admin>\n`
         }
       })
       xml += `\t\t</aid>\n`

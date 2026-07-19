@@ -174,19 +174,23 @@ export function BarterShopGenerator() {
       }
 
       // Generate YML
-      let yml = `- Name: ${shopName}\n`
-      yml += `  Items:\n`
+      let yml = `Header:\n`
+      yml += `  Type: BARTER_DB\n`
+      yml += `  Version: 1\n\n`
+      yml += `Body:\n`
+      yml += `  - Name: ${shopName}\n`
+      yml += `    Items:\n`
 
       items.forEach((item) => {
-        yml += `    - Index: ${item.index}\n`
-        yml += `      Item: ${item.name}\n`
-        yml += `      Zeny: ${item.zeny}\n`
-        yml += `      RequiredItems:\n`
+        yml += `      - Index: ${item.index}\n`
+        yml += `        Item: ${item.name}\n`
+        yml += `        Zeny: ${item.zeny}\n`
+        yml += `        RequiredItems:\n`
 
         item.requiredItems.forEach((req) => {
-          yml += `        - Index: ${req.index}\n`
-          yml += `          Item: ${req.name}\n`
-          yml += `          Amount: ${req.amount}\n`
+          yml += `          - Index: ${req.index}\n`
+          yml += `            Item: ${req.name}\n`
+          yml += `            Amount: ${req.amount}\n`
         })
       })
 

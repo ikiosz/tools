@@ -135,10 +135,14 @@ const DropRateConfigurator = () => {
         if (key in newConfig) {
           // Converte o valor para o tipo apropriado
           if (typeof newConfig[key] === "boolean") {
+            const normalized = value.trim().toLowerCase()
             newConfig[key] =
-              value.trim().toLowerCase() === "yes" || value.trim() === "1" || value.trim().toLowerCase() === "true"
+              normalized === "yes" || normalized === "1" || normalized === "true" || normalized === "on"
           } else if (typeof newConfig[key] === "number") {
-            newConfig[key] = Number.parseInt(value.trim(), 10)
+            const trimmed = value.trim()
+            const radix = trimmed.toLowerCase().startsWith("0x") ? 16 : 10
+            const parsed = Number.parseInt(trimmed, radix)
+            newConfig[key] = Number.isNaN(parsed) ? newConfig[key] : parsed
           }
         }
       }

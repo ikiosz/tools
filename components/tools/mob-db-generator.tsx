@@ -126,10 +126,18 @@ export function MobDbGenerator() {
       return
     }
 
+    // Quote a value for YAML, escaping internal double quotes
+    const yamlStr = (value: string) => `"${String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`
+
     let yaml = ""
+    yaml += `Header:\n`
+    yaml += `  Type: MOB_DB\n`
+    yaml += `  Version: 3\n`
+    yaml += `\n`
+    yaml += `Body:\n`
     yaml += `  - Id: ${mobId}\n`
-    yaml += `    AegisName: ${aegisName}\n`
-    yaml += `    Name: ${name}\n`
+    yaml += `    AegisName: ${yamlStr(aegisName)}\n`
+    yaml += `    Name: ${yamlStr(name)}\n`
 
     if (japaneseName) {
       yaml += `    JapaneseName: ${japaneseName}\n`
@@ -178,19 +186,21 @@ export function MobDbGenerator() {
       })
     }
 
-    // Add MVP drops if any
-    if (mvpDrops.length > 0) {
+    // Add MVP drops if any (skip drops with empty item)
+    const validMvpDrops = mvpDrops.filter((drop) => drop.item.trim() !== "")
+    if (validMvpDrops.length > 0) {
       yaml += `    MvpDrops:\n`
-      mvpDrops.forEach((drop) => {
+      validMvpDrops.forEach((drop) => {
         yaml += `      - Item: ${drop.item}\n`
         yaml += `        Rate: ${drop.rate}\n`
       })
     }
 
-    // Add normal drops
-    if (drops.length > 0) {
+    // Add normal drops (skip drops with empty item)
+    const validDrops = drops.filter((drop) => drop.item.trim() !== "")
+    if (validDrops.length > 0) {
       yaml += `    Drops:\n`
-      drops.forEach((drop) => {
+      validDrops.forEach((drop) => {
         yaml += `      - Item: ${drop.item}\n`
         yaml += `        Rate: ${drop.rate}\n`
         if (drop.stealProtected) {

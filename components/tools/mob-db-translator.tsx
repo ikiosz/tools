@@ -554,11 +554,13 @@ export function MobDbTranslator() {
         clearTimeout(timeoutId)
       }
       // 3. Usar proxy externo se selecionado
-      else if (useExternalProxy && selectedProxy) {
+      else if (useExternalProxy) {
+        // Fallback para o primeiro proxy da lista se nenhum foi verificado
+        const proxyToUse = selectedProxy && selectedProxy !== "interno" ? selectedProxy : CORS_PROXIES[0]
         const apiUrl = encodeURIComponent(
           `https://www.divine-pride.net/api/database/Monster/${monsterId}?apiKey=${apiKey}`,
         )
-        response = await fetch(`${selectedProxy}${apiUrl}`, {
+        response = await fetch(`${proxyToUse}${apiUrl}`, {
           headers: {
             Accept: "application/json",
             "Accept-Language": language,
@@ -610,9 +612,10 @@ export function MobDbTranslator() {
           const cached = getCachedTranslation(monster.Id, language)
           if (cached) {
             if (cached !== monster.Name) {
+              const originalName = monster.Name
               monster.Name = cached
               stats.cached++
-              addLog(`💾 Cache: "${monster.Name}" → "${cached}"`)
+              addLog(`💾 Cache: "${originalName}" → "${cached}"`)
             } else {
               stats.unchanged++
             }
@@ -625,9 +628,10 @@ export function MobDbTranslator() {
             if (monsterData?.name) {
               const translatedName = monsterData.name
               if (translatedName !== monster.Name) {
+                const originalName = monster.Name
                 monster.Name = translatedName
                 stats.translated++
-                addLog(`✅ Traduzido: "${monster.Name}" → "${translatedName}"`)
+                addLog(`✅ Traduzido: "${originalName}" → "${translatedName}"`)
               } else {
                 stats.unchanged++
                 addLog(`ℹ️ Sem alteração: ${monster.Name}`)
@@ -1014,7 +1018,8 @@ export function MobDbTranslator() {
                     max="10"
                     value={concurrency}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                      const val = Number.parseInt(e.target.value) || 3
+                      const parsed = Number.parseInt(e.target.value)
+                      const val = Number.isNaN(parsed) || parsed < 1 ? 1 : parsed
                       setConcurrency(val)
                       localStorage.setItem("concurrency", val.toString())
                     }}

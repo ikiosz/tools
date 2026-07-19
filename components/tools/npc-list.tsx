@@ -15,6 +15,7 @@ const ITEMS_PER_PAGE = 20
 export function NpcList() {
   const { toast } = useToast()
   const [searchTerm, setSearchTerm] = useState("")
+  const [allNpcs, setAllNpcs] = useState<NpcSpriteInfo[]>([])
   const [filteredNpcs, setFilteredNpcs] = useState<NpcSpriteInfo[]>([])
   const [selectedNpc, setSelectedNpc] = useState<NpcSpriteInfo | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
@@ -26,9 +27,9 @@ export function NpcList() {
     const loadNpcs = async () => {
       setLoading(true)
       try {
-        const allNpcs = await fetchAllSprites(apiKey)
-        setFilteredNpcs(allNpcs)
-        setTotalPages(Math.ceil(allNpcs.length / ITEMS_PER_PAGE))
+        const npcs = await fetchAllSprites(apiKey)
+        setAllNpcs(npcs)
+        setTotalPages(Math.ceil(npcs.length / ITEMS_PER_PAGE))
       } catch (error) {
         console.error("Error fetching NPCs:", error)
         toast({
@@ -36,7 +37,7 @@ export function NpcList() {
           description: "Não foi possível carregar a lista de NPCs da API Divine Pride.",
           variant: "destructive",
         })
-        setFilteredNpcs([])
+        setAllNpcs([])
         setTotalPages(1)
       } finally {
         setLoading(false)
@@ -48,17 +49,17 @@ export function NpcList() {
 
   useEffect(() => {
     if (searchTerm) {
-      const filtered = filteredNpcs.filter(
+      const filtered = allNpcs.filter(
         (npc) => npc.id.toString().includes(searchTerm) || npc.name.toLowerCase().includes(searchTerm.toLowerCase()),
       )
       setFilteredNpcs(filtered)
       setTotalPages(Math.ceil(filtered.length / ITEMS_PER_PAGE))
     } else {
-      setFilteredNpcs(filteredNpcs)
-      setTotalPages(Math.ceil(filteredNpcs.length / ITEMS_PER_PAGE))
+      setFilteredNpcs(allNpcs)
+      setTotalPages(Math.ceil(allNpcs.length / ITEMS_PER_PAGE))
     }
     setCurrentPage(1)
-  }, [searchTerm, filteredNpcs])
+  }, [searchTerm, allNpcs])
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value)
@@ -80,7 +81,7 @@ export function NpcList() {
   )
 
   const getNpcImageUrl = (id: string) => {
-    return `https://static.divine-pride.net/images/mobs/png/${id}.png`
+    return `https://static.divine-pride.net/images/npcsprites/${id}.gif`
   }
 
   const paginatedNpcs = filteredNpcs.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)

@@ -65,67 +65,18 @@ export function ShopGenerator() {
 
     let script = ""
 
-    if (useSimpleFormat) {
-      // Formato simples como solicitado
-      script += `${npcLocation}\t${isCashShop ? "cashshop" : "shop"}\t${npcName}#${npcSprite.split("_").pop() || "npc"}\t${npcSprite.split("_")[0] || "4"},`
+    // Formato de shop válido do rAthena:
+    // map,x,y,dir<TAB>shop<TAB>NomeNPC<TAB>SPRITE,id:preco,...
+    script += `${npcLocation}\t${isCashShop ? "cashshop" : "shop"}\t${npcName}\t${npcSprite},`
 
-      // Adiciona os itens
-      items.forEach((item, index) => {
-        script += `${item.id}:${item.price}`
-        if (index < items.length - 1) {
-          script += ","
-        }
-      })
-    } else {
-      // Formato detalhado
-      if (isCashShop) {
-        script += `// ${shopName} - Cash Shop\n`
-        script += `${npcLocation},{\n`
-        script += `\tname: "${npcName}";\n`
-        script += `\tsprite: ${npcSprite};\n`
-        script += `\tonTouch: ""\n`
-        script += `\t{\n`
-        script += `\t\tmes "[${npcName}]";\n`
-        script += `\t\tmes "Bem-vindo à ${shopName}!";\n`
-        script += `\t\tmes "Como posso ajudá-lo hoje?";\n`
-        script += `\t\tnext;\n`
-        script += `\t\tif (select("Ver itens à venda:Cancelar") == 1) {\n`
-        script += `\t\t\tcashshop\n`
-
-        items.forEach((item) => {
-          script += `\t\t\t${item.id},${item.price},${item.name ? `// ${item.name}` : ""}\n`
-        })
-
-        script += `\t\t\tend;\n`
-        script += `\t\t}\n`
-        script += `\t\tclose;\n`
-        script += `\t}\n`
-        script += `}\n`
-      } else {
-        script += `// ${shopName}\n`
-        script += `${npcLocation},{\n`
-        script += `\tname: "${npcName}";\n`
-        script += `\tsprite: ${npcSprite};\n`
-        script += `\tonTouch: ""\n`
-        script += `\t{\n`
-        script += `\t\tmes "[${npcName}]";\n`
-        script += `\t\tmes "Bem-vindo à ${shopName}!";\n`
-        script += `\t\tmes "Como posso ajudá-lo hoje?";\n`
-        script += `\t\tnext;\n`
-        script += `\t\tif (select("Ver itens à venda:Cancelar") == 1) {\n`
-        script += `\t\t\tshop ${shopName}\n`
-
-        items.forEach((item) => {
-          script += `\t\t\t${item.id},${item.price},${item.name ? `// ${item.name}` : ""}\n`
-        })
-
-        script += `\t\t\tend;\n`
-        script += `\t\t}\n`
-        script += `\t\tclose;\n`
-        script += `\t}\n`
-        script += `}\n`
+    // Adiciona os itens
+    items.forEach((item, index) => {
+      const price = Number.isNaN(item.price) ? 0 : item.price
+      script += `${item.id}:${price}`
+      if (index < items.length - 1) {
+        script += ","
       }
-    }
+    })
 
     setGeneratedScript(script)
     setShowOutput(true)
@@ -294,7 +245,10 @@ export function ShopGenerator() {
                       <Input
                         type="number"
                         value={item.price}
-                        onChange={(e) => updateItem(index, "price", Number.parseInt(e.target.value))}
+                        onChange={(e) => {
+                          const parsed = Number.parseInt(e.target.value)
+                          updateItem(index, "price", Number.isNaN(parsed) ? 0 : parsed)
+                        }}
                         className="h-8"
                       />
                     </div>

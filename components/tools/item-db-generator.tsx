@@ -83,14 +83,22 @@ export function ItemDbGenerator() {
       return
     }
 
+    // Tipos que são equipamentos (campos de equipar só valem para estes)
+    const isEquipment = type === "Weapon" || type === "Armor"
+
     let yaml = ""
     yaml += `  - Id: ${itemId}\n`
     yaml += `    AegisName: ${aegisName}\n`
     yaml += `    Name: ${name}\n`
     yaml += `    Type: ${type}\n`
 
+    // SubType no rAthena espera uma constante (ex: W_DAGGER), não um número.
+    // Só emitir quando o usuário informou um valor não-numérico válido.
     if (type === "Weapon" || type === "Ammo" || type === "Card") {
-      yaml += `    SubType: ${subType}\n`
+      const subTypeTrimmed = subType.trim()
+      if (subTypeTrimmed && Number.isNaN(Number(subTypeTrimmed))) {
+        yaml += `    SubType: ${subTypeTrimmed}\n`
+      }
     }
 
     yaml += `    Buy: ${buy}\n`
@@ -117,9 +125,11 @@ export function ItemDbGenerator() {
       yaml += `    Slots: ${slots}\n`
     }
 
-    yaml += `    Gender: ${gender}\n`
+    if (isEquipment) {
+      yaml += `    Gender: ${gender}\n`
+    }
 
-    if (locations) {
+    if (isEquipment && locations) {
       yaml += `    Locations: ${locations}\n`
     }
 
@@ -139,9 +149,11 @@ export function ItemDbGenerator() {
       yaml += `    EquipLevelMax: ${equipLevelMax}\n`
     }
 
-    yaml += `    Refineable: ${refineable}\n`
+    if (isEquipment) {
+      yaml += `    Refineable: ${refineable}\n`
+    }
 
-    if (view > 0) {
+    if (isEquipment && view > 0) {
       yaml += `    View: ${view}\n`
     }
 

@@ -87,12 +87,20 @@ export function ScriptTranslator() {
   }
 
   const translateLine = async (line: string, sourceLang: string, targetLang: string): Promise<string> => {
+    // Traduzir apenas argumentos de comandos de diálogo, deixando nomes de mapa/label
+    // (ex.: warp "prontera") e outras strings intactas.
+    const dialogCommandRegex = /\b(mes|menu|select|dispbottom|announce)\b/i
+    if (!dialogCommandRegex.test(line)) {
+      return line
+    }
+
     const regex = /"(.*?)"/g
     let translatedLine = line
     const matches = [...line.matchAll(regex)]
 
     for (let i = 0; i < matches.length; i++) {
       const textInsideQuotes = matches[i][1]
+      if (!textInsideQuotes.trim()) continue
       const translatedSpeech = await translateSpeech(textInsideQuotes.trim(), sourceLang, targetLang)
       translatedLine = translatedLine.replace(`"${textInsideQuotes}"`, `"${translatedSpeech}"`)
     }

@@ -39,9 +39,10 @@ export function AnimatedSprite({ imageUrl, name, id, onError }: AnimatedSpritePr
       // Estimate number of frames based on image width
       // Most NPC sprites have 3 frames in a row
       const estimatedFrames = Math.round(img.width / (img.height / 3))
-      setTotalFrames(Math.max(1, Math.min(estimatedFrames, 8))) // Limit between 1-8 frames
+      const clampedFrames = Math.max(1, Math.min(estimatedFrames, 8)) // Limit between 1-8 frames
+      setTotalFrames(clampedFrames)
 
-      setFrameWidth(img.width / totalFrames)
+      setFrameWidth(img.width / clampedFrames)
       setIsLoading(false)
     }
 
@@ -119,15 +120,32 @@ export function AnimatedSprite({ imageUrl, name, id, onError }: AnimatedSpritePr
     setFrameDelay(500 - value[0]) // Invert: lower value = faster animation
   }
 
-  const downloadSprite = () => {
+  const downloadSprite = async () => {
     if (!spriteSheet) return
 
-    const link = document.createElement("a")
-    link.download = `${name || id}.gif`
-    link.href = imageUrl
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    try {
+      // Baixar via blob para respeitar o atributo download em imagens cross-origin
+      const response = await fetch(imageUrl)
+      const blob = await response.blob()
+      const objectUrl = URL.createObjectURL(blob)
+
+      const link = document.createElement("a")
+      link.download = `${name || id}.gif`
+      link.href = objectUrl
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(objectUrl)
+    } catch (error) {
+      // Fallback: abrir a imagem diretamente caso o fetch falhe
+      console.error("Erro ao baixar sprite:", error)
+      const link = document.createElement("a")
+      link.download = `${name || id}.gif`
+      link.href = imageUrl
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    }
 
     toast({
       title: "Download iniciado",

@@ -132,7 +132,7 @@ export function NpcQuestGenerator() {
 
   // Get greeting based on style
   const getGreeting = () => {
-    const playerName = "'+strcharinfo(0)+'"
+    const playerName = '"+strcharinfo(0)+"'
 
     switch (questStyle) {
       case "formal":
@@ -210,10 +210,22 @@ export function NpcQuestGenerator() {
 
       // Generate script
       const NOME_DA_QUEST = questName
+      // Nome de variável permanente seguro (sem acentos/pontuação) para o rAthena
+      const questVarName = questName
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/[^A-Za-z0-9]+/g, "_")
+        .toUpperCase()
+      // Coordenadas/direção com defaults seguros quando vazias
+      const safeCoordX = coordX.trim() || "0"
+      const safeCoordY = coordY.trim() || "0"
+      const safeDirection = direction.trim() || "0"
+      // Ignorar requisitos com ID de item vazio para não gerar sintaxe quebrada
+      const validRequirements = requirements.filter((req) => String(req.id).trim() !== "")
       let script = scriptHeader.replace("{NOME_DA_QUEST}", NOME_DA_QUEST) + "\n\n"
 
       // NPC header
-      script += `${mapName},${coordX},${coordY},${direction}\tscript\t${npcName}\t${npcSprite},{\n\n`
+      script += `${mapName},${safeCoordX},${safeCoordY},${safeDirection}\tscript\t${npcName}\t${npcSprite},{\n\n`
 
       // Verificações de nível e classe
       if (levelRequired || classRequired) {
@@ -264,7 +276,7 @@ export function NpcQuestGenerator() {
       // Quest repeat check
       if (questRepeat) {
         script += `\t// Verificar se a quest pode ser repetida\n`
-        script += `\tif (#QUEST_${questName.replace(/\s+/g, "_").toUpperCase()} == 1) {\n`
+        script += `\tif (#QUEST_${questVarName} == 1) {\n`
         script += `\t\tmes "[${npcColor ? "^" + npcColor : ""}${npcName}^000000]";\n`
         script += `\t\tmes "Você já completou esta missão recentemente.";\n`
         script += `\t\tmes "Volte mais tarde para uma nova tarefa.";\n`
@@ -287,7 +299,7 @@ export function NpcQuestGenerator() {
       script += `\t\tmes "Ótimo! Para esta missão, preciso que você colete:";\n`
 
       // Requirements check
-      requirements.forEach((req) => {
+      validRequirements.forEach((req) => {
         script += `\t\tif (countitem(${req.id}) >= ${req.amount}) {\n`
         script += `\t\t\tmes "- ^00FF00${req.amount}x "+getitemname(${req.id})+"^000000 ✓";\n`
         script += `\t\t} else {\n`
@@ -299,10 +311,14 @@ export function NpcQuestGenerator() {
 
       // Check if player has all items
       script += `\t\tif(`
-      requirements.forEach((req, index) => {
-        script += `countitem(${req.id}) >= ${req.amount}`
-        if (index < requirements.length - 1) script += " && "
-      })
+      if (validRequirements.length === 0) {
+        script += `1`
+      } else {
+        validRequirements.forEach((req, index) => {
+          script += `countitem(${req.id}) >= ${req.amount}`
+          if (index < validRequirements.length - 1) script += " && "
+        })
+      }
       script += `) {\n`
 
       // Player has all items
@@ -321,7 +337,7 @@ export function NpcQuestGenerator() {
       script += `\t\t\tmes "${getCompletionMessage()}";\n`
 
       // Delete required items
-      requirements.forEach((req) => {
+      validRequirements.forEach((req) => {
         script += `\t\t\tdelitem ${req.id}, ${req.amount};\n`
       })
 
@@ -333,7 +349,7 @@ export function NpcQuestGenerator() {
         } else if (reward.type === "exp") {
           script += `\t\t\tgetexp ${reward.amount}, 0;\n`
           script += `\t\t\tmes "- Recebeu ${reward.amount} pontos de experiência";\n`
-        } else {
+        } else if (String(reward.id).trim() !== "") {
           script += `\t\t\tgetitem ${reward.id}, ${reward.amount};\n`
           script += `\t\t\tmes "- Recebeu ${reward.amount}x "+getitemname(${reward.id});\n`
         }
@@ -341,12 +357,12 @@ export function NpcQuestGenerator() {
 
       // Special effect
       if (addSpecialEffect) {
-        script += `\t\t\teffect EF_BLESSING, 5, 0, 0;\n`
+        script += `\t\t\tspecialeffect EF_BLESSING;\n`
       }
 
       // Set quest as completed if repeatable
       if (questRepeat) {
-        script += `\t\t\tset #QUEST_${questName.replace(/\s+/g, "_").toUpperCase()}, 1;\n`
+        script += `\t\t\tset #QUEST_${questVarName}, 1;\n`
         script += `\t\t\tcallfunc "F_ClearDaily", 86400; // Reset após 24h\n`
       }
 
@@ -364,7 +380,7 @@ export function NpcQuestGenerator() {
 
       if (enableItemChecks) {
         script += `\t\tmes "Aqui está o que ainda falta:";\n`
-        requirements.forEach((req) => {
+        validRequirements.forEach((req) => {
           script += `\t\tif (countitem(${req.id}) < ${req.amount}) {\n`
           script += `\t\t\tmes "- ^FF6347"+(${req.amount}-(countitem(${req.id})))+"x "+getitemname(${req.id})+"^000000 faltando;";\n`
           script += `\t\t}\n`

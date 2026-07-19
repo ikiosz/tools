@@ -188,57 +188,15 @@ export function YamlValidator() {
           }
         }
 
-        let expectedIndent = 0
-
-        if (insideListItem) {
-          // Properties inside list items should be 4 spaces from start
-          expectedIndent = 4
-
-          // Check for nested properties
-          if (line.indent > 4) {
-            // This should be a nested property (like Trade: -> NoSell:)
-            const nestingLevel = (line.indent - 4) / 2
-            if (nestingLevel !== Math.floor(nestingLevel)) {
-              return {
-                isValid: false,
-                error: {
-                  message: `Indentação de propriedade aninhada incorreta. Esperado múltiplos de 2 a partir de 4.`,
-                  line: line.lineNumber,
-                  column: 1,
-                },
-              }
-            }
-            expectedIndent = 4 + nestingLevel * 2
-          }
-        }
-
-        if (line.indent !== expectedIndent) {
-          return {
-            isValid: false,
-            error: {
-              message: `Indentação incorreta. Esperado ${expectedIndent} espaços, encontrado ${line.indent}.`,
-              line: line.lineNumber,
-              column: 1,
-            },
-          }
-        }
+        // Tolerante ao formato oficial do rAthena (blocos Header:/Body: com filhos
+        // indentados fora de list items) e a mapeamentos aninhados em qualquer nível.
+        // Qualquer indentação par (já validada acima) é aceita, evitando falsos
+        // negativos. Também evita rejeitar linhas de Script que contenham ":".
       }
 
       // Handle multiline content
-      if (line.isMultilineContent) {
-        // Content should be indented 2 spaces from the key that has |
-        const expectedIndent = 6 // 4 (property) + 2 (content)
-        if (line.indent !== expectedIndent) {
-          return {
-            isValid: false,
-            error: {
-              message: `Conteúdo de script deve ter 6 espaços de indentação. Encontrado ${line.indent}.`,
-              line: line.lineNumber,
-              column: 1,
-            },
-          }
-        }
-      }
+      // Conteúdo de bloco escalar (Script: |) pode ter qualquer indentação par
+      // dependendo do nível de aninhamento, então não é rejeitado aqui.
     }
 
     return { isValid: true }
@@ -317,7 +275,14 @@ export function YamlValidator() {
           if (line.indent !== expectedIndent) {
             // Fix list item indentation
             const spacing = " ".repeat(expectedIndent)
-            fixedLine = `${spacing}- ${line.key || ""}${line.value ? `: ${line.value}` : ""}`
+            if (line.key) {
+              fixedLine = `${spacing}- ${line.key}${line.value ? `: ${line.value}` : ""}`
+            } else {
+              // List item escalar sem key/value estruturado (ex: "- Red_Potion").
+              // Preservar o conteúdo original após o "- " em vez de descartá-lo.
+              const afterDash = line.trimmedLine.replace(/^-\s*/, "")
+              fixedLine = `${spacing}- ${afterDash}`
+            }
             isCorrect = false
             reason = `Item de lista corrigido para ${expectedIndent} espaços (era ${line.indent})`
           }
