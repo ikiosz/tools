@@ -9,6 +9,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import Script from 'next/script'; // ⬅️ importar
 import type React from 'react';
+import { ADSENSE_CLIENT } from '@/lib/adsense';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -33,7 +34,7 @@ export default function RootLayout({
           id="adsense-init"
           strategy="afterInteractive"
           async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3919548603878794"
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
           crossOrigin="anonymous"
         />
       </head>
