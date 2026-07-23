@@ -34,10 +34,7 @@ export const Modal = ({
 	return (
 		<Dialog open={isOpen} onOpenChange={onChange}>
 			<DialogContent
-				className={cn(
-					'w-full h-[calc(100dvh-80px)] min-w-fit',
-					className
-				)}
+				className={cn('sm:max-w-2xl', className)}
 				aria-describedby={description ? undefined : 'modal-description'}
 			>
 				<DialogHeader>
