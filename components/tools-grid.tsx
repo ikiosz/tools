@@ -82,19 +82,21 @@ export function ToolsGrid() {
         {tools.map((tool) => (
           <Card
             key={tool.id}
-            className="bg-slate-900/60 border-slate-800 hover:border-slate-700 transition-colors cursor-pointer"
+            className="group theme-card hover:border-card-hover-border hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/20 transition-all duration-200 cursor-pointer"
             onClick={() => setSelectedTool(tool)}
           >
             <CardHeader className="flex flex-row items-start space-y-0 pb-2">
               <div className="flex items-center space-x-4">
-                {tool.icon}
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted/50 group-hover:bg-muted transition-colors">
+                  {tool.icon}
+                </span>
                 <div>
-                  <CardTitle className="text-white flex items-center gap-2">{tool.title}</CardTitle>
+                  <CardTitle className="flex items-center gap-2">{tool.title}</CardTitle>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
-              <CardDescription className="text-gray-400">{tool.description}</CardDescription>
+              <CardDescription className="text-muted-foreground">{tool.description}</CardDescription>
             </CardContent>
           </Card>
         ))}

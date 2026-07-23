@@ -63,8 +63,9 @@ function DialogContent({
 				{...props}
 			>
 				{/* Corpo rolável: o conteúdo alto rola por dentro em vez de estourar
-				    a tela e esconder os botões. O X (abaixo) fica fixo no topo. */}
-				<div className="flex flex-col gap-4 overflow-y-auto overscroll-contain p-6">
+				    a tela e esconder os botões. O DialogHeader (sticky) e o X ficam
+				    fixos no topo enquanto o resto rola. */}
+				<div className="dialog-scroll flex min-h-0 flex-col overflow-y-auto overscroll-contain px-6 pb-6">
 					{children}
 				</div>
 				<DialogPrimitive.Close className="ring-offset-background focus:ring-ring hover:bg-accent hover:text-accent-foreground absolute top-3 right-3 z-10 grid h-8 w-8 place-items-center rounded-md opacity-80 transition-colors hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
@@ -81,7 +82,10 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
 		<div
 			data-slot="dialog-header"
 			className={cn(
-				'flex flex-col gap-2 text-center sm:text-left',
+				// Fica fixo no topo enquanto o corpo rola. O -mx-6 faz a divisória
+				// ir de ponta a ponta (cancela o px-6 do corpo). O corpo não tem
+				// padding no topo, então o sticky top-0 gruda limpo no topo.
+				'sticky top-0 z-10 -mx-6 mb-4 flex flex-col gap-1.5 border-b border-border/60 bg-background/95 px-6 pb-3 pt-6 text-center backdrop-blur-sm supports-[backdrop-filter]:bg-background/80 sm:text-left',
 				className
 			)}
 			{...props}

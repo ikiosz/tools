@@ -287,7 +287,7 @@ export function LoginImageCutter() {
     <div className="space-y-6">
       <div className="space-y-2">
         <Label>Imagem de Login</Label>
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="theme-card">
           <CardContent className="pt-6 flex flex-col items-center">
             <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
             <Button onClick={triggerFileInput} variant="outline" className="mb-4">

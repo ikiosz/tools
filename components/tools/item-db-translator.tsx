@@ -328,7 +328,7 @@ export function ItemDbTranslator() {
         </Alert>
       )}
 
-      <Card className="bg-slate-800 border-slate-700">
+      <Card className="theme-card">
         <CardContent className="pt-6">
           <div className="space-y-4">
             <div className="space-y-2">

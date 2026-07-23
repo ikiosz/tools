@@ -146,7 +146,7 @@ export function ScriptTranslator() {
 
   return (
     <div className="space-y-6">
-      <Card className="bg-slate-800 border-slate-700">
+      <Card className="theme-card">
         <CardContent className="pt-6">
           <div className="space-y-4">
             <div className="space-y-2">
@@ -200,7 +200,7 @@ export function ScriptTranslator() {
       </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="theme-card">
           <CardContent className="pt-6">
             <Label htmlFor="input-script">Script Original</Label>
             <Textarea
@@ -213,7 +213,7 @@ export function ScriptTranslator() {
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="theme-card">
           <CardContent className="pt-6">
             <div className="flex justify-between items-center">
               <Label htmlFor="output-script">Script Traduzido</Label>
@@ -238,7 +238,7 @@ export function ScriptTranslator() {
       </div>
 
       {isTranslating && (
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="theme-card">
           <CardContent className="pt-6">
             <h3 className="text-lg font-medium mb-4">Progresso da Tradução</h3>
             <div className="space-y-2">

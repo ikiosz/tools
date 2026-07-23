@@ -228,7 +228,7 @@ export function ClientInfoGenerator() {
             />
           </div>
 
-          <Card className="bg-slate-800 border-slate-700">
+          <Card className="theme-card">
             <CardContent className="pt-6">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-medium">Imagens de Loading</h3>
@@ -252,7 +252,7 @@ export function ClientInfoGenerator() {
             </CardContent>
           </Card>
 
-          <Card className="bg-slate-800 border-slate-700">
+          <Card className="theme-card">
             <CardContent className="pt-6">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-medium">Contas de Administrador</h3>

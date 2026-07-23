@@ -541,7 +541,7 @@ ${caveLocations
                   </div>
                 ) : (
                   cityLocations.map((location, index) => (
-                    <Card key={index} className="bg-slate-800 border-slate-700">
+                    <Card key={index} className="theme-card">
                       <CardContent className="pt-4 pb-4">
                         <div className="grid grid-cols-[1fr_1fr_auto_auto_auto] gap-2 items-end">
                           <div className="space-y-1">
@@ -619,7 +619,7 @@ ${caveLocations
                   </div>
                 ) : (
                   fieldLocations.map((location, index) => (
-                    <Card key={index} className="bg-slate-800 border-slate-700">
+                    <Card key={index} className="theme-card">
                       <CardContent className="pt-4 pb-4">
                         <div className="grid grid-cols-[1fr_1fr_auto_auto_auto] gap-2 items-end">
                           <div className="space-y-1">
@@ -697,7 +697,7 @@ ${caveLocations
                   </div>
                 ) : (
                   caveLocations.map((location, index) => (
-                    <Card key={index} className="bg-slate-800 border-slate-700">
+                    <Card key={index} className="theme-card">
                       <CardContent className="pt-4 pb-4">
                         <div className="grid grid-cols-[1fr_1fr_auto_auto_auto] gap-2 items-end">
                           <div className="space-y-1">
@@ -772,7 +772,7 @@ ${caveLocations
                 </div>
               ) : (
                 duplicateNPCs.map((dup, index) => (
-                  <Card key={index} className="bg-slate-800 border-slate-700">
+                  <Card key={index} className="theme-card">
                     <CardContent className="pt-4 pb-4">
                       <div className="grid grid-cols-[1fr_auto_auto_auto_1fr_auto] gap-2 items-end">
                         <div className="space-y-1">

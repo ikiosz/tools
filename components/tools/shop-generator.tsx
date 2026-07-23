@@ -227,7 +227,7 @@ export function ShopGenerator() {
         <ScrollArea className="h-[350px] pr-4">
           <div className="space-y-3">
             {items.map((item, index) => (
-              <Card key={index} className="bg-slate-800 border-slate-700">
+              <Card key={index} className="theme-card">
                 <CardContent className="py-3">
                   <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-3 items-center">
                     <div>
