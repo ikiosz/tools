@@ -52,6 +52,7 @@
     "lucide-react": "^0.487.0",
     "mysql2": "latest",
     "next": "15.3.9",
+    "nodemailer": "^6.9.15",
     "next-auth": "^5.0.0-beta.31",
     "next-themes": "latest",
     "react": "^19.2.5",
@@ -70,6 +71,7 @@
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22",
+    "@types/nodemailer": "^6.4.16",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "postcss": "^8",
