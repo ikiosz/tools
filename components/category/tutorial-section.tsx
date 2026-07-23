@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ExternalLink } from "lucide-react"
@@ -16,8 +16,9 @@ interface YouTubeVideo {
   publishedAt: string
 }
 
-// Dados dos vídeos
-const videos: YouTubeVideo[] = [
+// Lista de fallback: usada enquanto os vídeos do canal carregam e caso a
+// API do YouTube não esteja configurada/disponível (assim nunca fica vazio).
+const fallbackVideos: YouTubeVideo[] = [
   {
     id: "_euKcyyJjv0",
     title: "Como Aplicar um Diff no rAthena [Guia Completo]",
@@ -78,6 +79,26 @@ const videos: YouTubeVideo[] = [
 
 export function TutorialSection() {
   const [activeTab, setActiveTab] = useState("todos")
+  const [videos, setVideos] = useState<YouTubeVideo[]>(fallbackVideos)
+
+  // Busca os vídeos direto do canal (via nossa rota /api/youtube/videos).
+  // Se falhar ou não vier nada, mantém a lista de fallback.
+  useEffect(() => {
+    let ativo = true
+    fetch("/api/youtube/videos")
+      .then((r) => r.json())
+      .then((data) => {
+        if (ativo && data?.ok && Array.isArray(data.videos) && data.videos.length > 0) {
+          setVideos(data.videos)
+        }
+      })
+      .catch(() => {
+        /* mantém o fallback */
+      })
+    return () => {
+      ativo = false
+    }
+  }, [])
 
   // Filtrar vídeos por categoria
   const getFilteredVideos = () => {
@@ -125,6 +146,11 @@ export function TutorialSection() {
           </TabsList>
 
           <TabsContent value={activeTab} className="mt-0">
+            {getFilteredVideos().length === 0 && (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                Nenhum vídeo nesta categoria por enquanto.
+              </p>
+            )}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {getFilteredVideos().map((video) => (
                 <div key={video.id} className="space-y-1">
