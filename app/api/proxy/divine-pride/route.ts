@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { DEFAULT_DIVINE_PRIDE_API_KEY } from "@/lib/divine-pride-api"
 
 export const dynamic = "force-dynamic"
 
@@ -37,12 +38,16 @@ export async function GET(request: NextRequest) {
     // Extrair parâmetros da URL
     const searchParams = request.nextUrl.searchParams
     const endpoint = searchParams.get("endpoint")
-    const apiKey = searchParams.get("apiKey")
     const language = searchParams.get("language") || "pt"
 
-    if (!endpoint || !apiKey) {
-      return NextResponse.json({ error: "Parâmetros 'endpoint' e 'apiKey' são obrigatórios" }, { status: 400 })
+    if (!endpoint) {
+      return NextResponse.json({ error: "Parâmetro 'endpoint' é obrigatório" }, { status: 400 })
     }
+
+    // A chave fica no SERVIDOR: se o cliente não mandar uma (o normal), usamos a
+    // chave padrão do site. Assim a chave nunca aparece no navegador do usuário.
+    const apiKey =
+      searchParams.get("apiKey") || process.env.DIVINE_PRIDE_API_KEY || DEFAULT_DIVINE_PRIDE_API_KEY
 
     // Cache por endpoint+idioma (sem o apiKey).
     const cacheKey = `${language}:${endpoint}`

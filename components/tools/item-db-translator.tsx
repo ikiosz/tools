@@ -12,7 +12,6 @@ import { Upload, Download, AlertCircle } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { DEFAULT_DIVINE_PRIDE_API_KEY } from "@/lib/divine-pride-api"
 
 // Constants for API URLs with CORS proxies
 // Prefixos dos proxies CORS. A URL de destino completa (path + apiKey) deve ser
@@ -31,7 +30,7 @@ declare global {
 export function ItemDbTranslator() {
   const { toast } = useToast()
   const [yamlContent, setYamlContent] = useState("")
-  const [apiKey, setApiKey] = useState(DEFAULT_DIVINE_PRIDE_API_KEY)
+  const [apiKey, setApiKey] = useState("")
   const [language, setLanguage] = useState("pt")
   const [translatedYaml, setTranslatedYaml] = useState("")
   const [isTranslating, setIsTranslating] = useState(false)
@@ -102,12 +101,12 @@ export function ItemDbTranslator() {
     try {
       addLog(`fetchItemName: Iniciando busca para item ID ${itemId}`)
 
-      // Proxy interno primeiro: tem cache no servidor (compartilhado entre todos
-      // os usuários), então IDs repetidos nem chegam a consumir a chave da API.
+      // Proxy interno primeiro: a chave fica no servidor (nem aparece aqui) e
+      // ainda tem cache compartilhado, então IDs repetidos não consomem a API.
+      // Só mandamos apiKey se o usuário tiver colocado a própria.
       try {
-        const internalUrl = `/api/proxy/divine-pride?endpoint=Item/${itemId}&apiKey=${encodeURIComponent(
-          apiKey,
-        )}&language=${language}`
+        const keyParam = apiKey ? `&apiKey=${encodeURIComponent(apiKey)}` : ""
+        const internalUrl = `/api/proxy/divine-pride?endpoint=Item/${itemId}${keyParam}&language=${language}`
         const internalResp = await fetch(internalUrl, { signal: AbortSignal.timeout(10000) })
         if (internalResp.ok) {
           const data = await internalResp.json()
@@ -123,6 +122,10 @@ export function ItemDbTranslator() {
       } catch (internalError) {
         addLog(`fetchItemName: Proxy interno falhou para item ID ${itemId}, tentando CORS...`)
       }
+
+      // Sem chave própria, os proxies CORS não têm como autenticar — o proxy
+      // interno (com a chave do servidor) é o caminho. Então paramos aqui.
+      if (!apiKey) return null
 
       // Try with primary proxy first
       try {
@@ -196,16 +199,6 @@ export function ItemDbTranslator() {
         description: "O parser YAML ainda não foi carregado. Aguarde um momento.",
         variant: "destructive",
       })
-      return
-    }
-
-    if (!apiKey) {
-      toast({
-        title: "Erro",
-        description: "Por favor, insira a chave da API do Divine Pride.",
-        variant: "destructive",
-      })
-      addLog("Erro: Chave da API não fornecida")
       return
     }
 
@@ -380,7 +373,7 @@ export function ItemDbTranslator() {
                 onChange={(e) => setApiKey(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Já vem uma chave configurada — é só traduzir. Troque só se quiser usar a sua.
+                Opcional — o site já usa uma chave própria. Preencha só se quiser usar a sua.
               </p>
             </div>
 
@@ -413,7 +406,7 @@ export function ItemDbTranslator() {
             <div className="flex flex-col sm:flex-row gap-2">
               <Button
                 onClick={translateNames}
-                disabled={!yamlContent || !apiKey || isTranslating || !yamlLoaded}
+                disabled={!yamlContent || isTranslating || !yamlLoaded}
                 className="flex-1"
               >
                 Traduzir Nomes

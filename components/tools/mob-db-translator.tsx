@@ -14,7 +14,6 @@ import { Progress } from "@/components/ui/progress"
 import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
-import { DEFAULT_DIVINE_PRIDE_API_KEY } from "@/lib/divine-pride-api"
 
 // Define a type for the window with jsyaml
 declare global {
@@ -115,7 +114,7 @@ export function MobDbTranslator() {
   const [yamlContent, setYamlContent] = useState<string>("")
   const [translatedYaml, setTranslatedYaml] = useState<string>("")
   const [fileName, setFileName] = useState<string>("")
-  const [apiKey, setApiKey] = useState<string>(DEFAULT_DIVINE_PRIDE_API_KEY)
+  const [apiKey, setApiKey] = useState<string>("")
   const [language, setLanguage] = useState<string>("pt")
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [isCheckingApi, setIsCheckingApi] = useState<boolean>(false)
@@ -404,15 +403,6 @@ export function MobDbTranslator() {
   }
 
   const checkApiConnection = async () => {
-    if (!apiKey) {
-      toast({
-        title: "Erro",
-        description: "Por favor, insira sua chave da API Divine Pride.",
-        variant: "destructive",
-      })
-      return
-    }
-
     setIsCheckingApi(true)
     setError(null)
     addLog("Verificando conexão com a API Divine Pride...")
@@ -659,11 +649,6 @@ export function MobDbTranslator() {
   const translateNames = async () => {
     if (!yamlContent) {
       setError("Por favor, carregue um arquivo YAML primeiro.")
-      return
-    }
-
-    if (!apiKey) {
-      setError("Por favor, insira sua chave da API Divine Pride.")
       return
     }
 
@@ -956,12 +941,12 @@ export function MobDbTranslator() {
                   onChange={(e) => setApiKey(e.target.value)}
                   className="flex-1"
                 />
-                <Button onClick={checkApiConnection} variant="outline" disabled={isCheckingApi || !apiKey}>
+                <Button onClick={checkApiConnection} variant="outline" disabled={isCheckingApi}>
                   {isCheckingApi ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verificar API"}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Já vem uma chave configurada — é só traduzir. Quer usar a sua? Obtenha em:{" "}
+                Opcional — o site já usa uma chave própria. Quer usar a sua? Obtenha em:{" "}
                 <a
                   href="https://www.divine-pride.net/api/register"
                   target="_blank"
@@ -1155,7 +1140,7 @@ export function MobDbTranslator() {
       </Card>
 
       <div className="flex justify-center gap-2">
-        <Button onClick={translateNames} disabled={isLoading || !yamlLoaded || !yamlContent || !apiKey}>
+        <Button onClick={translateNames} disabled={isLoading || !yamlLoaded || !yamlContent}>
           {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
