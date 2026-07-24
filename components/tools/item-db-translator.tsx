@@ -101,6 +101,29 @@ export function ItemDbTranslator() {
   const fetchItemName = async (itemId: string, apiKey: string, language = "en") => {
     try {
       addLog(`fetchItemName: Iniciando busca para item ID ${itemId}`)
+
+      // Proxy interno primeiro: tem cache no servidor (compartilhado entre todos
+      // os usuários), então IDs repetidos nem chegam a consumir a chave da API.
+      try {
+        const internalUrl = `/api/proxy/divine-pride?endpoint=Item/${itemId}&apiKey=${encodeURIComponent(
+          apiKey,
+        )}&language=${language}`
+        const internalResp = await fetch(internalUrl, { signal: AbortSignal.timeout(10000) })
+        if (internalResp.ok) {
+          const data = await internalResp.json()
+          if (data && data.name) {
+            addLog(`fetchItemName: Item ID ${itemId} encontrado (proxy interno/cache)`)
+            return data.name
+          }
+          if (data && !data.error) {
+            addLog(`fetchItemName: Item ID ${itemId} não encontrado (proxy interno)`)
+            return null
+          }
+        }
+      } catch (internalError) {
+        addLog(`fetchItemName: Proxy interno falhou para item ID ${itemId}, tentando CORS...`)
+      }
+
       // Try with primary proxy first
       try {
         const targetUrl = `${DIVINE_PRIDE_API}/database/Item/${itemId}?apiKey=${apiKey}`
