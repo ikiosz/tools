@@ -12,6 +12,7 @@ import { Upload, Download, AlertCircle } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { DEFAULT_DIVINE_PRIDE_API_KEY } from "@/lib/divine-pride-api"
 
 // Constants for API URLs with CORS proxies
 // Prefixos dos proxies CORS. A URL de destino completa (path + apiKey) deve ser
@@ -30,7 +31,7 @@ declare global {
 export function ItemDbTranslator() {
   const { toast } = useToast()
   const [yamlContent, setYamlContent] = useState("")
-  const [apiKey, setApiKey] = useState("")
+  const [apiKey, setApiKey] = useState(DEFAULT_DIVINE_PRIDE_API_KEY)
   const [language, setLanguage] = useState("pt")
   const [translatedYaml, setTranslatedYaml] = useState("")
   const [isTranslating, setIsTranslating] = useState(false)
@@ -355,6 +356,9 @@ export function ItemDbTranslator() {
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
               />
+              <p className="text-xs text-muted-foreground">
+                Já vem uma chave configurada — é só traduzir. Troque só se quiser usar a sua.
+              </p>
             </div>
 
             <div className="space-y-2">

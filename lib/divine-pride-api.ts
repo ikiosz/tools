@@ -1,5 +1,10 @@
 // Serviço para interagir com a API do Divine Pride
 
+// Chave padrão do Divine Pride usada pelo site inteiro. Assim qualquer visitante
+// consegue traduzir sem precisar cadastrar/colar a própria chave. Os tradutores
+// já vêm com ela preenchida (o usuário ainda pode trocar pela dele se quiser).
+export const DEFAULT_DIVINE_PRIDE_API_KEY = "7fb37c47225d90d26b26409ddfcc234c"
+
 // Função para obter a API key (usa a key fornecida ou a padrão)
 const getApiKey = (providedKey?: string): string => {
   if (providedKey) return providedKey
@@ -11,7 +16,7 @@ const getApiKey = (providedKey?: string): string => {
   }
 
   // Key padrão como fallback
-  return "7fb37c47225d90d26b26409ddfcc234c"
+  return DEFAULT_DIVINE_PRIDE_API_KEY
 }
 
 // Update the API_BASE_URL to use a more reliable CORS proxy

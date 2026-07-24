@@ -14,6 +14,7 @@ import { Progress } from "@/components/ui/progress"
 import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
+import { DEFAULT_DIVINE_PRIDE_API_KEY } from "@/lib/divine-pride-api"
 
 // Define a type for the window with jsyaml
 declare global {
@@ -114,7 +115,7 @@ export function MobDbTranslator() {
   const [yamlContent, setYamlContent] = useState<string>("")
   const [translatedYaml, setTranslatedYaml] = useState<string>("")
   const [fileName, setFileName] = useState<string>("")
-  const [apiKey, setApiKey] = useState<string>("")
+  const [apiKey, setApiKey] = useState<string>(DEFAULT_DIVINE_PRIDE_API_KEY)
   const [language, setLanguage] = useState<string>("pt")
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [isCheckingApi, setIsCheckingApi] = useState<boolean>(false)
@@ -960,7 +961,7 @@ export function MobDbTranslator() {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Obtenha sua chave em:{" "}
+                Já vem uma chave configurada — é só traduzir. Quer usar a sua? Obtenha em:{" "}
                 <a
                   href="https://www.divine-pride.net/api/register"
                   target="_blank"
