@@ -1,16 +1,23 @@
 import { Changelog } from "@/components/changelog"
+import { PageHeader } from "@/components/page-header"
+import { History } from "lucide-react"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "Atualizações",
+  description: "Histórico de melhorias e novos recursos do Tools Help rAthena.",
+}
 
 export default function ChangelogPage() {
   return (
-    <main className="container py-8">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-6">Histórico de Atualizações</h1>
-        <p className="text-muted-foreground mb-8">
-          Acompanhe todas as melhorias e novos recursos adicionados à plataforma Tools Help rAthena.
-        </p>
-
-        <Changelog />
-      </div>
+    <main className="container max-w-4xl">
+      <PageHeader
+        eyebrow="Changelog"
+        icon={<History />}
+        title="Histórico de atualizações"
+        description="Acompanhe as melhorias e os novos recursos adicionados à plataforma."
+      />
+      <Changelog />
     </main>
   )
 }

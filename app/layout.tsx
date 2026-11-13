@@ -6,12 +6,18 @@ import { Toaster } from '@/components/ui/toaster';
 import SessionAuthProvider from '@/contexts/auth';
 import I18nProvider from '@/providers/i18n-provider';
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import type React from 'react';
 import { ADSENSE_CLIENT } from '@/lib/adsense';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-display',
+  weight: ['600', '700', '800'],
+  display: 'swap',
+});
 
 const SITE_URL = 'https://www.helprathenabrasil.com.br';
 const SITE_DESCRIPTION =
@@ -80,14 +86,15 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-      <body className={`${inter.className} flex flex-col min-h-screen`}>
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+      <body className={`${inter.variable} ${jakarta.variable} font-sans flex flex-col min-h-screen`}>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           <I18nProvider>
             <SessionAuthProvider>
+              <div className="app-backdrop" aria-hidden />
               <Navbar />
-              <main className="flex-grow">{children}</main>
+              <div className="flex flex-1 flex-col">{children}</div>
+              <Footer />
             </SessionAuthProvider>
-            <Footer />
             <Toaster />
           </I18nProvider>
         </ThemeProvider>

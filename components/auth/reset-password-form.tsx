@@ -102,7 +102,7 @@ export function ResetPasswordForm() {
 
   if (checking) {
     return (
-      <Card className="w-full max-w-md mx-auto">
+      <Card className="w-full border-border/80 bg-card/80 shadow-2xl shadow-black/10 backdrop-blur">
         <CardContent className="py-12 flex flex-col items-center gap-3 text-muted-foreground">
           <Loader2 className="h-6 w-6 animate-spin" />
           <span>Validando link...</span>
@@ -113,7 +113,7 @@ export function ResetPasswordForm() {
 
   if (tokenError) {
     return (
-      <Card className="w-full max-w-md mx-auto">
+      <Card className="w-full border-border/80 bg-card/80 shadow-2xl shadow-black/10 backdrop-blur">
         <CardHeader>
           <CardTitle className="text-2xl flex items-center gap-2">
             <AlertTriangle className="h-6 w-6 text-amber-500" /> Link inválido
@@ -136,7 +136,7 @@ export function ResetPasswordForm() {
 
   if (done) {
     return (
-      <Card className="w-full max-w-md mx-auto">
+      <Card className="w-full border-border/80 bg-card/80 shadow-2xl shadow-black/10 backdrop-blur">
         <CardHeader>
           <CardTitle className="text-2xl flex items-center gap-2">
             <CheckCircle2 className="h-6 w-6 text-green-500" /> Tudo certo!
@@ -155,9 +155,9 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <Card className="w-full max-w-md mx-auto">
+    <Card className="w-full border-border/80 bg-card/80 shadow-2xl shadow-black/10 backdrop-blur">
       <CardHeader>
-        <CardTitle className="text-2xl">Criar nova senha</CardTitle>
+        <CardTitle className="font-display text-2xl tracking-tight">Criar nova senha</CardTitle>
         <CardDescription>Escolha uma nova senha para a sua conta.</CardDescription>
       </CardHeader>
       <CardContent>

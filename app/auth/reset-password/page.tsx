@@ -9,10 +9,8 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <main className="min-h-screen theme-gradient flex items-center justify-center px-4 py-12">
-      <Suspense fallback={null}>
-        <ResetPasswordForm />
-      </Suspense>
-    </main>
+    <Suspense fallback={null}>
+      <ResetPasswordForm />
+    </Suspense>
   )
 }

@@ -4,7 +4,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Download, Info } from "lucide-react"
-import Link from "next/link"
 
 // Tipo para os clientes de servidores
 type ServerClient = {
@@ -58,8 +57,8 @@ export function ServerClients() {
   ]
 
   return (
-    <div className="mt-6">
-      <Card className="border shadow-sm">
+    <div>
+      <Card className="bg-card/70 backdrop-blur-sm">
         <CardHeader>
           <CardTitle>Clientes Oficiais de Ragnarok Online</CardTitle>
           <CardDescription>
@@ -69,7 +68,7 @@ export function ServerClients() {
         <CardContent>
           <div className="rounded-md border overflow-hidden">
             <Table>
-              <TableHeader className="bg-muted">
+              <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableHead className="w-[100px]">Região</TableHead>
                   <TableHead>Servidor</TableHead>
@@ -118,18 +117,18 @@ export function ServerClients() {
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
                         {client.officialSite && (
-                          <Link href={client.officialSite} target="_blank" rel="noopener noreferrer">
-                            <Button variant="ghost" size="sm">
-                              <Info className="h-4 w-4 mr-1" /> Site
-                            </Button>
-                          </Link>
+                          <Button variant="ghost" size="sm" asChild>
+                          <a href={client.officialSite} target="_blank" rel="noopener noreferrer">
+                            <Info className="h-4 w-4 " /> Site
+                          </a>
+                        </Button>
                         )}
                         {client.downloadUrl && (
-                          <Link href={client.downloadUrl} target="_blank" rel="noopener noreferrer">
-                            <Button variant="outline" size="sm">
-                              <Download className="h-4 w-4 mr-1" /> Download
-                            </Button>
-                          </Link>
+                          <Button variant="outline" size="sm" asChild>
+                          <a href={client.downloadUrl} target="_blank" rel="noopener noreferrer">
+                            <Download className="h-4 w-4 " /> Download
+                          </a>
+                        </Button>
                         )}
                       </div>
                     </TableCell>

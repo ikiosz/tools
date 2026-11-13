@@ -1,11 +1,15 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ExternalLink } from "lucide-react"
-import Link from "next/link"
-import Image from "next/image"
+import { YOUTUBE_URL } from "@/components/brand"
+import { ExternalLink, Play, Youtube } from "lucide-react"
+
+const CATEGORIES = [
+  { value: "todos", label: "Todos" },
+  { value: "servidor", label: "Criação de servidor" },
+  { value: "customizacao", label: "Customização" },
+  { value: "ferramentas", label: "Ferramentas" },
+]
 
 // Interface para os vídeos
 interface YouTubeVideo {
@@ -79,6 +83,7 @@ const fallbackVideos: YouTubeVideo[] = [
 
 export function TutorialSection() {
   const [activeTab, setActiveTab] = useState("todos")
+  const [playing, setPlaying] = useState<string | null>(null)
   const [videos, setVideos] = useState<YouTubeVideo[]>(fallbackVideos)
 
   // Busca os vídeos direto do canal (via nossa rota /api/youtube/videos).
@@ -106,74 +111,93 @@ export function TutorialSection() {
     return videos.filter((video) => video.category.includes(activeTab))
   }
 
-  return (
-    <Card className="w-full">
-      <CardHeader className="pb-2">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <CardTitle className="text-xl">Tutoriais em Vídeo</CardTitle>
-            <CardDescription className="text-sm">
-              Aprenda a configurar e personalizar seu servidor Ragnarok Online
-            </CardDescription>
-          </div>
-          <Link
-            href="https://www.youtube.com/@HelprAthena"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 text-xs font-medium hover:underline"
-          >
-            <Image src="/youtube-logo.png" alt="YouTube" width={20} height={20} className="rounded-full" />
-            Visitar Canal
-            <ExternalLink className="h-3 w-3" />
-          </Link>
-        </div>
-      </CardHeader>
-      <CardContent className="pt-2">
-        <Tabs defaultValue="todos" value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="mb-4 h-8">
-            <TabsTrigger value="todos" className="text-xs">
-              Todos os Vídeos
-            </TabsTrigger>
-            <TabsTrigger value="servidor" className="text-xs">
-              Criação de Servidor
-            </TabsTrigger>
-            <TabsTrigger value="customizacao" className="text-xs">
-              Customização
-            </TabsTrigger>
-            <TabsTrigger value="ferramentas" className="text-xs">
-              Ferramentas
-            </TabsTrigger>
-          </TabsList>
+  const filtered = getFilteredVideos()
 
-          <TabsContent value={activeTab} className="mt-0">
-            {getFilteredVideos().length === 0 && (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                Nenhum vídeo nesta categoria por enquanto.
-              </p>
-            )}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              {getFilteredVideos().map((video) => (
-                <div key={video.id} className="space-y-1">
-                  <div className="relative aspect-video w-full overflow-hidden rounded-md">
-                    <iframe
-                      src={`https://www.youtube.com/embed/${video.id}`}
-                      title={video.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      className="absolute top-0 left-0 w-full h-full border-0"
-                    ></iframe>
-                  </div>
-                  <h3 className="font-medium text-xs line-clamp-1">{video.title}</h3>
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>{video.views}</span>
-                    <span>{video.publishedAt}</span>
-                  </div>
-                </div>
-              ))}
+  return (
+    <div className="w-full">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className="inline-flex gap-1 rounded-lg border bg-card/70 p-1" role="tablist" aria-label="Categorias de tutoriais">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === c.value}
+                onClick={() => setActiveTab(c.value)}
+                className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  activeTab === c.value
+                    ? "bg-accent text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <a
+          href={YOUTUBE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <Youtube className="h-4 w-4 text-red-500" />
+          Visitar canal
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      </div>
+
+      {filtered.length === 0 && (
+        <p className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
+          Nenhum vídeo nesta categoria por enquanto.
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {filtered.map((video) => (
+          <article key={video.id} className="group flex flex-col overflow-hidden rounded-xl border bg-card/70">
+            <div className="relative aspect-video w-full overflow-hidden bg-muted">
+              {playing === video.id ? (
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1`}
+                  title={video.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="absolute inset-0 h-full w-full border-0"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPlaying(video.id)}
+                  className="absolute inset-0 h-full w-full"
+                  aria-label={`Assistir: ${video.title}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-red-600 text-white shadow-lg transition-transform group-hover:scale-110">
+                      <Play className="ml-0.5 h-5 w-5 fill-current" />
+                    </span>
+                  </span>
+                </button>
+              )}
             </div>
-          </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+            <div className="flex flex-1 flex-col gap-1.5 p-4">
+              <h3 className="line-clamp-2 font-sans text-sm font-semibold leading-snug">{video.title}</h3>
+              <div className="mt-auto flex justify-between text-xs text-muted-foreground">
+                <span>{video.views}</span>
+                <span>{video.publishedAt}</span>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
   )
 }

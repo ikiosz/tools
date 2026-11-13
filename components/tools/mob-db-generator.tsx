@@ -28,7 +28,8 @@ type MvpDrop = {
 export function MobDbGenerator() {
   const { toast } = useToast()
   const { theme } = useTheme()
-  const [mobId, setMobId] = useState("1001")
+  // Vazio de propósito: o antigo padrão 1001 sobrescrevia o Scorpion
+  const [mobId, setMobId] = useState("")
   const [aegisName, setAegisName] = useState("CUSTOM_MOB")
   const [name, setName] = useState("Custom Mob")
   const [japaneseName, setJapaneseName] = useState("")
@@ -66,8 +67,9 @@ export function MobDbGenerator() {
     CanAttack: true,
     Detector: false,
     CastSensorIdle: false,
-    Boss: false,
-    Plant: false,
+    // Nomes de modo válidos no MOB_DB v4 (Boss/Plant/NoKnockback não existem:
+    // o rAthena avisava "Unknown monster mode" e ignorava)
+    Mvp: false,
     ChangeChase: false,
     Aggressive: false,
     ChangeTargetMelee: false,
@@ -75,7 +77,10 @@ export function MobDbGenerator() {
     TargetWeak: false,
     Looter: false,
     Assist: false,
-    NoKnockback: false,
+    KnockBackImmune: false,
+    StatusImmune: false,
+    SkillImmune: false,
+    TeleportBlock: false,
     FixedItemDrop: false,
   })
 
@@ -132,7 +137,7 @@ export function MobDbGenerator() {
     let yaml = ""
     yaml += `Header:\n`
     yaml += `  Type: MOB_DB\n`
-    yaml += `  Version: 3\n`
+    yaml += `  Version: 4\n`
     yaml += `\n`
     yaml += `Body:\n`
     yaml += `  - Id: ${mobId}\n`
@@ -140,7 +145,7 @@ export function MobDbGenerator() {
     yaml += `    Name: ${yamlStr(name)}\n`
 
     if (japaneseName) {
-      yaml += `    JapaneseName: ${japaneseName}\n`
+      yaml += `    JapaneseName: ${yamlStr(japaneseName)}\n`
     }
 
     yaml += `    Level: ${level}\n`
@@ -301,7 +306,7 @@ export function MobDbGenerator() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="mob-id">ID do Monstro</Label>
-            <Input id="mob-id" value={mobId} onChange={(e) => setMobId(e.target.value)} placeholder="Ex: 1001" />
+            <Input id="mob-id" value={mobId} onChange={(e) => setMobId(e.target.value)} placeholder="Use um ID livre, ex: 3900" />
           </div>
 
           <div className="space-y-2">

@@ -11,7 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
-import { CreditCard, Shield, User } from 'lucide-react';
+import { CreditCard, Loader2, Settings, Shield, User } from 'lucide-react';
+import { PageHeader } from '@/components/page-header';
 import { signOut, useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -52,7 +53,6 @@ export default function SettingsPage() {
 				body: JSON.stringify({ name, email }),
 			});
 
-			console.log(user);
 			if (!response.ok) {
 				const errorData = await response.json();
 				throw new Error(errorData.error || 'Erro ao atualizar perfil');
@@ -82,23 +82,31 @@ export default function SettingsPage() {
 		}
 	};
 
-	if (status === 'loading') {
+	// Sem sessão: manda para o login (antes ficava num spinner infinito)
+	useEffect(() => {
+		if (status === 'unauthenticated') router.push('/auth/login');
+	}, [status, router]);
+
+	if (status !== 'authenticated') {
 		return (
-			<main className="min-h-screen theme-gradient">
-				<div className="container mx-auto px-4 py-16 flex justify-center items-center">
-					<div className="w-8 h-8 border-4 border-t-blue-500 border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
-				</div>
+			<main className="container flex justify-center py-24">
+				<Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
 			</main>
 		);
 	}
 
 	return (
-		<main className="min-h-screen theme-gradient">
-			<div className="container mx-auto px-4 py-8">
-				<h1 className="text-3xl font-bold mb-6">Configurações</h1>
+		<main className="container max-w-4xl">
+			<div>
+				<PageHeader
+					eyebrow="Minha conta"
+					icon={<Settings />}
+					title="Configurações"
+					description="Gerencie seu perfil, sua conta e sua assinatura."
+				/>
 
 				<Tabs defaultValue="billing" className="space-y-6">
-					<TabsList>
+					<TabsList className="h-auto rounded-lg border bg-card/70 p-1">
 						{!user?.isOAuth && (
 							<>
 								<TabsTrigger value="profile">

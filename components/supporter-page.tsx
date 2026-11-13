@@ -12,9 +12,9 @@ export function SupporterPage() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <Card className="border-blue-600">
+      <Card className="border-primary/40 bg-card/70 shadow-xl shadow-primary/5">
         <CardHeader className="text-center">
-          <Badge className="mx-auto mb-2 bg-blue-600 text-white border-none">Comunidade</Badge>
+          <Badge className="mx-auto mb-2 border-none bg-brand text-white">Comunidade</Badge>
           <CardTitle className="text-2xl">Junte-se aos Apoiadores</CardTitle>
           <CardDescription className="text-lg">
             Apoie o desenvolvimento do Tools Help rAthena e tenha acesso a conteúdo exclusivo

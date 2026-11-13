@@ -1,722 +1,400 @@
 "use client"
 
-import type React from "react"
-
-import { useState, useRef, useCallback } from "react"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/hooks/use-toast"
-import { CheckCircle, XCircle, FileText, Upload, Download, Copy, Trash2, Zap, Bug } from "lucide-react"
+import { downloadText } from "@/lib/translate-client"
+import { cn } from "@/lib/utils"
+import { AlertTriangle, CheckCircle2, Copy, Download, Eraser, Upload, Wand2, XCircle } from "lucide-react"
+import type React from "react"
+import { useDeferredValue, useMemo, useRef, useState } from "react"
+import { isMap, isSeq, LineCounter, parseDocument } from "yaml"
 
-type ValidationResult = {
-  isValid: boolean
-  error?: {
-    message: string
-    line?: number
-    column?: number
+type Issue = { level: "error" | "warning"; line?: number; col?: number; message: string }
+
+const EXAMPLE = `Header:
+  Type: ITEM_DB
+  Version: 3
+
+Body:
+  - Id: 501
+    AegisName: Red_Potion
+    Name: Red Potion
+    Type: Healing
+    Buy: 10
+    Weight: 70
+    Script: |
+      itemheal rand(45,65),0;
+`
+
+// Tipos de DB conhecidos do rAthena e a chave de identificação de cada entrada
+const RATHENA_DB_KEYS: Record<string, string | null> = {
+  ITEM_DB: "Id",
+  MOB_DB: "Id",
+  ITEM_CASH_DB: "Tab",
+  BARTER_DB: "Name",
+  QUEST_DB: "Id",
+  SKILL_DB: "Id",
+  PET_DB: "Mob",
+  ITEM_GROUP_DB: "Group",
+  MOB_AVAIL_DB: "Mob",
+  ITEM_COMBO_DB: null,
+  ACHIEVEMENT_DB: "Id",
+  INSTANCE_DB: "Id",
+  JOB_STATS: null,
+  STATPOINT_DB: null,
+  CASTLE_DB: "Id",
+  ENCHANTGRADE_DB: "Type",
+  REFINE_DB: "Group",
+  SIZE_FIX_DB: "Weapon",
+  ATTRIBUTE_DB: "Level",
+  STATUS_DB: "Status",
+  MAGIC_DECORATION_DB: null,
+  EXP_GUILD_DB: "Level",
+  PENALTY_DB: "Type",
+  ITEM_PACKAGE_DB: "Group",
+  ITEM_ENCHANT_DB: "Id",
+  ITEM_REFORM_DB: "BaseItem",
+  LAPHINE_SYNTHESIS_DB: "Item",
+  LAPHINE_UPGRADE_DB: "Item",
+  MOB_CHAT_DB: "Id",
+  ITEM_RANDOMOPTION_DB: "Id",
+  RANDOM_OPTION_GROUP: "Id",
+  PLAYER_GROUP_DB: "Id",
+  ELEMENTAL_DB: "Id",
+  HOMUNCULUS_DB: "BaseClass",
+  MERCENARY_DB: "Id",
+  GUILD_SKILL_TREE_DB: "Id",
+  SKILL_TREE_DB: "Job",
+  CREATE_ARROW_DB: "Make",
+  PRODUCE_DB: "Id",
+  SPELLBOOK_DB: "Skill",
+  ABRA_DB: "Skill",
+  READING_SPELLBOOK_DB: "Skill",
+  MAGIC_MUSHROOM_DB: "Skill",
+  SKILL_NOCAST_DB: null,
+  MOB_SUMMONABLE_DB: "Group",
+  REPUTATION_DB: "Id",
+  REPUTATION_GROUP_DB: "Id",
+  CAPTCHA_DB: "Id",
+}
+
+// Mensagens mais comuns do parser traduzidas (as demais aparecem em inglês)
+const PT_MESSAGES: [RegExp, string][] = [
+  [/^Tabs are not allowed as indentation/, "Tab na indentação — o YAML só aceita espaços."],
+  [/^Nested mappings are not allowed in compact mappings/, "Valor com \": \" no meio — coloque o texto entre aspas."],
+  [/^Implicit keys need to be on a single line/, "Indentação errada: a linha não se encaixa no bloco anterior."],
+  [/^Map keys must be unique/, "Campo repetido dentro da mesma entrada."],
+  [/^All mapping items must start at the same column/, "Campos da mesma entrada com indentação diferente."],
+  [/^All collection items must start at the same column/, "Itens da lista com indentação diferente."],
+  [/^A block sequence may not be used as an implicit map key/, "Lista no lugar errado (verifique a indentação)."],
+  [/^Missing closing "?quote/, "Aspas abertas e não fechadas."],
+  [/^Unexpected scalar at node end/, "Texto sobrando no fim da linha (verifique aspas e indentação)."],
+  [/^Bad indentation of a sequence/, "Indentação errada em um item de lista."],
+]
+
+function ptMessage(raw: string) {
+  const first = raw.split("\n")[0].replace(/ at line \d+, column \d+:?$/, "")
+  for (const [re, pt] of PT_MESSAGES) if (re.test(first)) return pt
+  return first
+}
+
+function analyze(text: string): { issues: Issue[]; dbType?: string; entries?: number } {
+  const issues: Issue[] = []
+  if (!text.trim()) return { issues }
+
+  // Tabs são proibidos na indentação do YAML (erro clássico de quem edita no Bloco de Notas)
+  text.split(/\r?\n/).forEach((l, i) => {
+    if (/^\s*\t/.test(l)) issues.push({ level: "error", line: i + 1, col: 1, message: "Tab na indentação — o YAML só aceita espaços." })
+  })
+
+  const lineCounter = new LineCounter()
+  const doc = parseDocument(text, { lineCounter, prettyErrors: true, uniqueKeys: true })
+
+  for (const e of doc.errors) {
+    const pos = e.linePos?.[0] ?? lineCounter.linePos(e.pos[0])
+    issues.push({ level: "error", line: pos?.line, col: pos?.col, message: ptMessage(e.message) })
   }
+  for (const w of doc.warnings) {
+    const pos = w.linePos?.[0] ?? lineCounter.linePos(w.pos[0])
+    issues.push({ level: "warning", line: pos?.line, col: pos?.col, message: ptMessage(w.message) })
+  }
+  if (doc.errors.length) return { issues: dedupe(issues) }
+
+  // Checagens específicas de arquivos do rAthena (Header + Body)
+  const root = doc.contents
+  if (!isMap(root) || !root.has("Header")) return { issues: dedupe(issues) }
+
+  const posOf = (node: any) => {
+    const off = node?.range?.[0]
+    return off != null ? lineCounter.linePos(off) : undefined
+  }
+
+  const header = root.get("Header", true) as any
+  const type = isMap(header) ? String(header.get("Type") ?? "") : ""
+  const version = isMap(header) ? header.get("Version") : undefined
+  if (!type) issues.push({ level: "error", ...posOf(header), message: "Header sem Type (ex.: Type: ITEM_DB)." })
+  if (version == null) issues.push({ level: "error", ...posOf(header), message: "Header sem Version." })
+  if (type && !(type in RATHENA_DB_KEYS))
+    issues.push({ level: "warning", ...posOf(header), message: `Tipo "${type}" não é um DB conhecido do rAthena.` })
+
+  const body = root.get("Body", true) as any
+  if (body == null) {
+    issues.push({ level: "warning", message: "Arquivo sem Body (nenhuma entrada)." })
+    return { issues: dedupe(issues), dbType: type, entries: 0 }
+  }
+  if (!isSeq(body)) {
+    issues.push({ level: "error", ...posOf(body), message: "Body deve ser uma lista (itens começando com \"- \")." })
+    return { issues: dedupe(issues), dbType: type }
+  }
+
+  const key = RATHENA_DB_KEYS[type]
+  const seen = new Map<string, number>()
+  body.items.forEach((item: any, idx: number) => {
+    const p = posOf(item)
+    if (!isMap(item)) {
+      issues.push({ level: "error", ...p, message: `Entrada ${idx + 1} do Body não é um mapa de campos.` })
+      return
+    }
+    if (!key) return
+    const id = item.get(key)
+    if (id == null || id === "") {
+      issues.push({ level: "error", ...p, message: `Entrada ${idx + 1} sem o campo obrigatório "${key}".` })
+      return
+    }
+    const k = String(id)
+    if (seen.has(k)) {
+      issues.push({
+        level: "warning",
+        ...p,
+        message: `${key} ${k} repetido (também na linha ${seen.get(k)}). O rAthena usa a última definição.`,
+      })
+    } else seen.set(k, p?.line ?? 0)
+  })
+
+  return { issues: dedupe(issues), dbType: type, entries: body.items.length }
 }
 
-interface YamlLine {
-  lineNumber: number
-  originalLine: string
-  trimmedLine: string
-  indent: number
-  type: "empty" | "comment" | "list_item" | "mapping" | "scalar"
-  key?: string
-  value?: string
-  isMultilineContent?: boolean
+function dedupe(list: Issue[]) {
+  const seen = new Set<string>()
+  return list
+    .filter((i) => {
+      const k = `${i.level}:${i.line}:${i.message}`
+      if (seen.has(k)) return false
+      seen.add(k)
+      return true
+    })
+    .sort((a, b) => (a.line ?? 0) - (b.line ?? 0))
 }
 
-interface DebugInfo {
-  step: string
-  lineNumber: number
-  originalLine: string
-  fixedLine: string
-  reason: string
-  isCorrect: boolean
+/** Correções seguras: não mexe na estrutura, só em coisas que nunca são intencionais. */
+function safeFix(text: string) {
+  let changes = 0
+  const out = text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => {
+      let l = line.replace(/^[\t ]+/, (lead) => lead.replace(/\t/g, "  "))
+      l = l.replace(/[ \t]+$/, "")
+      if (l !== line) changes++
+      return l
+    })
+    .join("\n")
+  return { text: out, changes }
 }
 
 export function YamlValidator() {
   const { toast } = useToast()
-  const [yamlInput, setYamlInput] = useState(`# Exemplo de YAML válido
-  - Id: 32662
-    AegisName: Armadura_3RD
-    Name: Armadura 3rd
-    Type: Shadowgear
-    Buy: 0
-    Weight: 0
-    Trade:
-      NoSell: true
-      NoDrop: true
-    Locations:
-      Shadow_Armor: true
-    EquipLevelMin: 1
-    Refineable: false
-    Script: |
-      changebase roclass(eaclass()|EAJL_THIRD);
-    UnEquipScript: |
-      changebase Class;`)
-
-  const [validationResult, setValidationResult] = useState<ValidationResult>({ isValid: true })
-  const [isValidating, setIsValidating] = useState(false)
-  const [isFixing, setIsFixing] = useState(false)
-  const [debugMode, setDebugMode] = useState(false)
-  const [debugInfo, setDebugInfo] = useState<DebugInfo[]>([])
+  const [yamlInput, setYamlInput] = useState(EXAMPLE)
+  const [fileName, setFileName] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [validationType, setValidationType] = useState<"general" | "rathena-item">("general")
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  const parseYamlLines = useCallback((yamlText: string): YamlLine[] => {
-    const lines = yamlText.split("\n")
-    const parsedLines: YamlLine[] = []
+  const deferred = useDeferredValue(yamlInput)
+  const result = useMemo(() => analyze(deferred), [deferred])
+  const errors = result.issues.filter((i) => i.level === "error")
+  const warnings = result.issues.filter((i) => i.level === "warning")
+  const lineCount = yamlInput.split("\n").length
 
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      const trimmedLine = line.trim()
-      const indent = line.length - line.trimStart().length
+  const goToLine = (line?: number, col?: number) => {
+    const ta = textareaRef.current
+    if (!ta || !line) return
+    const lines = yamlInput.split("\n")
+    let pos = 0
+    for (let i = 0; i < line - 1 && i < lines.length; i++) pos += lines[i].length + 1
+    const start = pos + Math.max(0, (col ?? 1) - 1)
+    const end = pos + (lines[line - 1]?.length ?? 0)
+    ta.focus()
+    ta.setSelectionRange(start, Math.max(start, end))
+    // rola até a linha
+    const lh = parseFloat(getComputedStyle(ta).lineHeight) || 18
+    ta.scrollTop = Math.max(0, (line - 4) * lh)
+  }
 
-      let type: YamlLine["type"] = "scalar"
-      let key: string | undefined
-      let value: string | undefined
-      let isMultilineContent = false
-
-      if (!trimmedLine) {
-        type = "empty"
-      } else if (trimmedLine.startsWith("#")) {
-        type = "comment"
-      } else if (trimmedLine.startsWith("-")) {
-        type = "list_item"
-        const afterDash = trimmedLine.substring(1).trim()
-        if (afterDash.includes(":")) {
-          const colonIndex = afterDash.indexOf(":")
-          key = afterDash.substring(0, colonIndex).trim()
-          value = afterDash.substring(colonIndex + 1).trim() || undefined
-        }
-      } else if (trimmedLine.includes(":")) {
-        type = "mapping"
-        const colonIndex = trimmedLine.indexOf(":")
-        key = trimmedLine.substring(0, colonIndex).trim()
-        value = trimmedLine.substring(colonIndex + 1).trim() || undefined
-      } else {
-        // Check if this is content for a multiline string
-        if (i > 0) {
-          const prevLine = parsedLines[i - 1]
-          if ((prevLine && prevLine.value === "|") || prevLine?.value === ">") {
-            isMultilineContent = true
-          }
-        }
-      }
-
-      parsedLines.push({
-        lineNumber: i + 1,
-        originalLine: line,
-        trimmedLine,
-        indent,
-        type,
-        key,
-        value,
-        isMultilineContent,
-      })
+  const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ""
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      setYamlInput(String(reader.result || ""))
+      setFileName(file.name)
     }
+    reader.readAsText(file, "utf-8")
+  }
 
-    return parsedLines
-  }, [])
-
-  const validateYamlStructure = useCallback((lines: YamlLine[]): ValidationResult => {
-    const indentStack: number[] = [0]
-    let currentListIndent = -1
-    let insideListItem = false
-
-    for (const line of lines) {
-      if (line.type === "empty" || line.type === "comment") continue
-
-      // Check for tabs
-      if (line.originalLine.includes("\t")) {
-        return {
-          isValid: false,
-          error: {
-            message: "Tabs não são permitidos em YAML. Use espaços para indentação.",
-            line: line.lineNumber,
-            column: line.originalLine.indexOf("\t") + 1,
-          },
-        }
-      }
-
-      // Check indentation consistency (must be even)
-      if (line.indent % 2 !== 0) {
-        return {
-          isValid: false,
-          error: {
-            message: "Indentação deve ser múltiplos de 2 espaços.",
-            line: line.lineNumber,
-            column: 1,
-          },
-        }
-      }
-
-      // Handle list items
-      if (line.type === "list_item") {
-        // List items should start at column 2 (2 spaces)
-        if (line.indent !== 2) {
-          return {
-            isValid: false,
-            error: {
-              message: `Itens de lista devem começar com 2 espaços. Encontrado ${line.indent}.`,
-              line: line.lineNumber,
-              column: 1,
-            },
-          }
-        }
-        currentListIndent = 2
-        insideListItem = true
-        continue
-      }
-
-      // Handle mappings
-      if (line.type === "mapping") {
-        if (!line.key) {
-          return {
-            isValid: false,
-            error: {
-              message: "Chave vazia não é permitida.",
-              line: line.lineNumber,
-              column: 1,
-            },
-          }
-        }
-
-        // Tolerante ao formato oficial do rAthena (blocos Header:/Body: com filhos
-        // indentados fora de list items) e a mapeamentos aninhados em qualquer nível.
-        // Qualquer indentação par (já validada acima) é aceita, evitando falsos
-        // negativos. Também evita rejeitar linhas de Script que contenham ":".
-      }
-
-      // Handle multiline content
-      // Conteúdo de bloco escalar (Script: |) pode ter qualquer indentação par
-      // dependendo do nível de aninhamento, então não é rejeitado aqui.
-    }
-
-    return { isValid: true }
-  }, [])
-
-  const validateYaml = useCallback(
-    (yamlText: string) => {
-      setIsValidating(true)
-
-      try {
-        const lines = parseYamlLines(yamlText)
-        const structureResult = validateYamlStructure(lines)
-
-        if (!structureResult.isValid) {
-          setValidationResult(structureResult)
-          setIsValidating(false)
-          return
-        }
-
-        setValidationResult({ isValid: true })
-      } catch (error) {
-        setValidationResult({
-          isValid: false,
-          error: {
-            message: "Erro de sintaxe YAML detectado.",
-            line: 1,
-            column: 1,
-          },
-        })
-      }
-
-      setIsValidating(false)
-    },
-    [parseYamlLines, validateYamlStructure],
-  )
-
-  const smartAutoFix = useCallback(
-    (yamlText: string): { fixedYaml: string; debugInfo: DebugInfo[] } => {
-      const lines = parseYamlLines(yamlText)
-      const fixedLines: string[] = []
-      const debugLog: DebugInfo[] = []
-
-      let insideListItem = false
-
-      for (const line of lines) {
-        let fixedLine = line.originalLine
-        let isCorrect = true
-        let reason = "Linha preservada - já está correta"
-
-        // Preserve empty lines and comments
-        if (line.type === "empty" || line.type === "comment") {
-          fixedLines.push(fixedLine)
-          debugLog.push({
-            step: "PRESERVED",
-            lineNumber: line.lineNumber,
-            originalLine: line.originalLine,
-            fixedLine,
-            reason: "Linha vazia ou comentário - preservada",
-            isCorrect: true,
-          })
-          continue
-        }
-
-        // Fix tabs
-        if (line.originalLine.includes("\t")) {
-          fixedLine = line.originalLine.replace(/\t/g, "  ")
-          isCorrect = false
-          reason = "Tabs substituídas por espaços"
-        }
-
-        // Handle list items
-        if (line.type === "list_item") {
-          insideListItem = true
-          const expectedIndent = 2
-
-          if (line.indent !== expectedIndent) {
-            // Fix list item indentation
-            const spacing = " ".repeat(expectedIndent)
-            if (line.key) {
-              fixedLine = `${spacing}- ${line.key}${line.value ? `: ${line.value}` : ""}`
-            } else {
-              // List item escalar sem key/value estruturado (ex: "- Red_Potion").
-              // Preservar o conteúdo original após o "- " em vez de descartá-lo.
-              const afterDash = line.trimmedLine.replace(/^-\s*/, "")
-              fixedLine = `${spacing}- ${afterDash}`
-            }
-            isCorrect = false
-            reason = `Item de lista corrigido para ${expectedIndent} espaços (era ${line.indent})`
-          }
-
-          fixedLines.push(fixedLine)
-          debugLog.push({
-            step: "LIST_ITEM",
-            lineNumber: line.lineNumber,
-            originalLine: line.originalLine,
-            fixedLine,
-            reason,
-            isCorrect,
-          })
-          continue
-        }
-
-        // Handle mappings
-        if (line.type === "mapping") {
-          let expectedIndent = 0
-
-          if (insideListItem) {
-            expectedIndent = 4
-
-            // Check for nested properties
-            if (line.indent > 4) {
-              const nestingLevel = Math.round((line.indent - 4) / 2)
-              expectedIndent = 4 + nestingLevel * 2
-            }
-          }
-
-          if (line.indent !== expectedIndent) {
-            // Fix mapping indentation
-            const spacing = " ".repeat(expectedIndent)
-            fixedLine = `${spacing}${line.key}:${line.value ? ` ${line.value}` : ""}`
-            isCorrect = false
-            reason = `Propriedade corrigida para ${expectedIndent} espaços (era ${line.indent})`
-          }
-
-          fixedLines.push(fixedLine)
-          debugLog.push({
-            step: "MAPPING",
-            lineNumber: line.lineNumber,
-            originalLine: line.originalLine,
-            fixedLine,
-            reason,
-            isCorrect,
-          })
-          continue
-        }
-
-        // Handle multiline content
-        if (line.isMultilineContent) {
-          const expectedIndent = 6
-
-          if (line.indent !== expectedIndent) {
-            const spacing = " ".repeat(expectedIndent)
-            fixedLine = `${spacing}${line.trimmedLine}`
-            isCorrect = false
-            reason = `Conteúdo de script corrigido para ${expectedIndent} espaços (era ${line.indent})`
-          }
-
-          fixedLines.push(fixedLine)
-          debugLog.push({
-            step: "MULTILINE",
-            lineNumber: line.lineNumber,
-            originalLine: line.originalLine,
-            fixedLine,
-            reason,
-            isCorrect,
-          })
-          continue
-        }
-
-        // Default: preserve line
-        fixedLines.push(fixedLine)
-        debugLog.push({
-          step: "DEFAULT",
-          lineNumber: line.lineNumber,
-          originalLine: line.originalLine,
-          fixedLine,
-          reason,
-          isCorrect,
-        })
-      }
-
-      return {
-        fixedYaml: fixedLines.join("\n"),
-        debugInfo: debugLog,
-      }
-    },
-    [parseYamlLines],
-  )
-
-  const handleSmartAutoFix = useCallback(async () => {
-    setIsFixing(true)
-    setDebugInfo([])
-
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 500))
-
-      const result = smartAutoFix(yamlInput)
-      setYamlInput(result.fixedYaml)
-      setDebugInfo(result.debugInfo)
-
-      setTimeout(() => {
-        validateYaml(result.fixedYaml)
-        setIsFixing(false)
-
-        const fixedCount = result.debugInfo.filter((d) => !d.isCorrect).length
-        toast({
-          title: "YAML Corrigido! ✨",
-          description: `${fixedCount} linhas foram corrigidas automaticamente.`,
-        })
-      }, 100)
-    } catch (error) {
-      setIsFixing(false)
-      toast({
-        title: "Erro na Correção",
-        description: "Não foi possível corrigir automaticamente.",
-        variant: "destructive",
-      })
-    }
-  }, [yamlInput, smartAutoFix, validateYaml, toast])
-
-  const handleYamlChange = useCallback(
-    (value: string) => {
-      setYamlInput(value)
-      validateYaml(value)
-    },
-    [validateYaml],
-  )
-
-  const handleFileImport = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0]
-      if (!file) return
-
-      const reader = new FileReader()
-      reader.onload = (event) => {
-        const content = event.target?.result as string
-        setYamlInput(content)
-        validateYaml(content)
-
-        toast({
-          title: "Arquivo importado",
-          description: `${file.name} foi carregado com sucesso.`,
-        })
-      }
-      reader.readAsText(file)
-    },
-    [validateYaml, toast],
-  )
-
-  const handleExport = useCallback(() => {
-    const blob = new Blob([yamlInput], { type: "text/yaml" })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.href = url
-    link.download = "validated.yml"
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-
+  const handleFix = () => {
+    const { text, changes } = safeFix(yamlInput)
+    setYamlInput(text)
     toast({
-      title: "Arquivo exportado",
-      description: "YAML foi salvo como validated.yml",
+      title: changes ? "Correções aplicadas" : "Nada para corrigir automaticamente",
+      description: changes
+        ? `${changes} linha(s) ajustadas (tabs viraram espaços e espaços sobrando foram removidos).`
+        : "Os erros restantes precisam ser corrigidos à mão — clique em um erro para ir até a linha.",
     })
-  }, [yamlInput, toast])
-
-  const handleCopy = useCallback(() => {
-    navigator.clipboard.writeText(yamlInput)
-    toast({
-      title: "Copiado!",
-      description: "YAML copiado para a área de transferência.",
-    })
-  }, [yamlInput, toast])
-
-  const handleClear = useCallback(() => {
-    setYamlInput("")
-    setValidationResult({ isValid: true })
-    setDebugInfo([])
-  }, [])
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2 mb-4">
-        <div className="w-8 h-8 bg-blue-500 rounded flex items-center justify-center">
-          <FileText className="h-5 w-5 text-white" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Validador YAML</h1>
-          <p className="text-gray-600 dark:text-gray-400">A ferramenta YAML mais simples do mundo</p>
-        </div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <input ref={fileInputRef} type="file" accept=".yml,.yaml,.txt" className="hidden" onChange={handleFileImport} />
+        <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+          <Upload className="h-4 w-4" /> {fileName || "Abrir arquivo"}
+        </Button>
+        <Button variant="outline" size="sm" onClick={handleFix} disabled={!yamlInput}>
+          <Wand2 className="h-4 w-4" /> Correção segura
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            navigator.clipboard.writeText(yamlInput)
+            toast({ title: "Copiado!" })
+          }}
+          disabled={!yamlInput}
+        >
+          <Copy className="h-4 w-4" /> Copiar
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => downloadText(yamlInput, fileName || "arquivo.yml", "application/x-yaml")}
+          disabled={!yamlInput}
+        >
+          <Download className="h-4 w-4" /> Baixar
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setYamlInput("")
+            setFileName("")
+          }}
+        >
+          <Eraser className="h-4 w-4" /> Limpar
+        </Button>
       </div>
 
-      <p className="text-sm text-gray-600 dark:text-gray-400">
-        Verifique rapidamente a sintaxe de Yet Another Markup Language em busca de erros. Validação específica para
-        rAthena Item Database com correção automática inteligente.
-      </p>
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <div className="space-y-1.5">
+          <Label htmlFor="yaml-input" className="flex items-center justify-between">
+            <span>Conteúdo YAML</span>
+            <span className="text-xs font-normal text-muted-foreground">{lineCount} linhas</span>
+          </Label>
+          <Textarea
+            id="yaml-input"
+            ref={textareaRef}
+            value={yamlInput}
+            onChange={(e) => setYamlInput(e.target.value)}
+            onKeyDown={(e) => {
+              // Tab insere 2 espaços (YAML não aceita tab)
+              if (e.key === "Tab") {
+                e.preventDefault()
+                const ta = e.currentTarget
+                const { selectionStart: s, selectionEnd: en } = ta
+                const next = yamlInput.slice(0, s) + "  " + yamlInput.slice(en)
+                setYamlInput(next)
+                requestAnimationFrame(() => ta.setSelectionRange(s + 2, s + 2))
+              }
+            }}
+            spellCheck={false}
+            placeholder="Cole aqui o seu arquivo .yml..."
+            className="h-[52vh] font-mono text-xs leading-[18px]"
+          />
+        </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Input Section */}
-        <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              Entrada YAML
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex gap-2 mb-4">
-              <Button variant={debugMode ? "default" : "outline"} size="sm" onClick={() => setDebugMode(!debugMode)}>
-                <Bug className="h-4 w-4 mr-1" />
-                Debug {debugMode ? "ON" : "OFF"}
-              </Button>
-            </div>
-            <div className="relative">
-              <Textarea
-                value={yamlInput}
-                onChange={(e) => handleYamlChange(e.target.value)}
-                placeholder="Cole seu código YAML aqui..."
-                className="min-h-[400px] font-mono text-sm bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700"
-              />
-              {(isValidating || isFixing) && (
-                <div className="absolute top-2 right-2">
-                  <Badge variant="secondary">{isFixing ? "Corrigindo..." : "Validando..."}</Badge>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1"
-              >
-                <Upload className="h-4 w-4" />
-                Importar arquivo
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleExport}
-                disabled={!yamlInput.trim()}
-                className="flex items-center gap-1"
-              >
-                <Download className="h-4 w-4" />
-                Salvar como...
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCopy}
-                disabled={!yamlInput.trim()}
-                className="flex items-center gap-1"
-              >
-                <Copy className="h-4 w-4" />
-                Copiar
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleClear}
-                disabled={!yamlInput.trim()}
-                className="flex items-center gap-1"
-              >
-                <Trash2 className="h-4 w-4" />
-                Limpar
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSmartAutoFix}
-                disabled={!yamlInput.trim() || isFixing}
-                className="flex items-center gap-1 bg-gradient-to-r from-green-50 to-blue-50 hover:from-green-100 hover:to-blue-100 dark:from-green-900/20 dark:to-blue-900/20 dark:hover:from-green-900/30 dark:hover:to-blue-900/30 border-green-200 dark:border-green-800"
-              >
-                <Zap className="h-4 w-4" />
-                {isFixing ? "Corrigindo..." : "Correção Automática"}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Status Section */}
-        <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg flex items-center gap-2">
-              {validationResult.isValid ? (
-                <CheckCircle className="h-5 w-5 text-green-500" />
-              ) : (
-                <XCircle className="h-5 w-5 text-red-500" />
-              )}
-              Status YAML
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {validationResult.isValid ? (
-              <Alert className="border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20">
-                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-                <AlertDescription className="text-green-800 dark:text-green-200">
-                  <strong>✅ YAML Válido!</strong>
-                  <br />
-                  Estrutura rAthena Item Database correta.
-                </AlertDescription>
-              </Alert>
-            ) : (
-              <Alert className="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
-                <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                <AlertDescription className="text-red-800 dark:text-red-200">
-                  <strong>❌ YAML Inválido</strong>
-                  <br />
-                  <strong>Erro encontrado:</strong>
-                  <div className="mt-2 p-2 bg-red-100 dark:bg-red-900/30 rounded text-sm">
-                    <strong>Erro:</strong> {validationResult.error?.message}
-                    {validationResult.error?.line && (
-                      <div className="mt-1">
-                        <strong>Linha {validationResult.error.line}</strong>
-                        {validationResult.error.column && (
-                          <span>
-                            , <strong>Coluna {validationResult.error.column}</strong>
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-3">
-                    <Button
-                      size="sm"
-                      onClick={handleSmartAutoFix}
-                      disabled={isFixing}
-                      className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white"
-                    >
-                      <Zap className="h-4 w-4 mr-2" />
-                      {isFixing ? "Corrigindo..." : "Corrigir Automaticamente"}
-                    </Button>
-                  </div>
-                </AlertDescription>
-              </Alert>
+        <div className="space-y-3">
+          <div
+            className={cn(
+              "flex items-center gap-3 rounded-lg border p-3",
+              !yamlInput.trim()
+                ? "bg-muted/40"
+                : errors.length
+                  ? "border-destructive/40 bg-destructive/10"
+                  : "border-emerald-500/40 bg-emerald-500/10",
             )}
-
-            <div className="mt-6 space-y-4">
-              <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
-                <span>Linhas:</span>
-                <span>{yamlInput.split("\n").length}</span>
-              </div>
-              <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
-                <span>Caracteres:</span>
-                <span>{yamlInput.length}</span>
-              </div>
-              <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
-                <span>Tamanho:</span>
-                <span>{new Blob([yamlInput]).size} bytes</span>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCopy}
-                disabled={!yamlInput.trim()}
-                className="flex items-center gap-1"
-              >
-                <Copy className="h-4 w-4" />
-                Copiar
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleExport}
-                disabled={!yamlInput.trim()}
-                className="flex items-center gap-1"
-              >
-                <Download className="h-4 w-4" />
-                Salvar
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Debug Section */}
-      {debugMode && debugInfo.length > 0 && (
-        <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Bug className="h-5 w-5" />
-              Debug da Correção ({debugInfo.filter((d) => !d.isCorrect).length} correções aplicadas)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="max-h-96 overflow-y-auto space-y-2">
-              {debugInfo.map((debug, index) => (
-                <div
-                  key={index}
-                  className={`p-2 rounded border text-xs font-mono ${
-                    debug.isCorrect
-                      ? "bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800"
-                      : "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800"
-                  }`}
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <Badge variant="outline" className="text-xs">
-                      L{debug.lineNumber}
-                    </Badge>
-                    <Badge variant={debug.isCorrect ? "secondary" : "destructive"} className="text-xs">
-                      {debug.step}
-                    </Badge>
-                    <Badge variant={debug.isCorrect ? "default" : "outline"} className="text-xs">
-                      {debug.isCorrect ? "✅ OK" : "🔧 FIXED"}
-                    </Badge>
-                  </div>
-                  <div className="text-gray-600 dark:text-gray-400 mb-1">{debug.reason}</div>
-                  {!debug.isCorrect && (
-                    <div className="space-y-1">
-                      <div className="text-red-600 dark:text-red-400">- {JSON.stringify(debug.originalLine)}</div>
-                      <div className="text-green-600 dark:text-green-400">+ {JSON.stringify(debug.fixedLine)}</div>
-                    </div>
-                  )}
+          >
+            {!yamlInput.trim() ? (
+              <span className="text-sm text-muted-foreground">Cole ou abra um arquivo para validar.</span>
+            ) : errors.length ? (
+              <>
+                <XCircle className="h-5 w-5 shrink-0 text-destructive" />
+                <div className="text-sm">
+                  <p className="font-semibold">YAML inválido</p>
+                  <p className="text-xs text-muted-foreground">
+                    {errors.length} erro(s){warnings.length ? `, ${warnings.length} aviso(s)` : ""}
+                  </p>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
+                <div className="text-sm">
+                  <p className="font-semibold">YAML válido</p>
+                  <p className="text-xs text-muted-foreground">
+                    {result.dbType ? `${result.dbType} · ${result.entries ?? 0} entradas` : "Sintaxe correta"}
+                    {warnings.length ? ` · ${warnings.length} aviso(s)` : ""}
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
 
-      <input ref={fileInputRef} type="file" accept=".yml,.yaml,.txt" onChange={handleFileImport} className="hidden" />
+          {result.issues.length > 0 && (
+            <ul className="max-h-[44vh] space-y-1.5 overflow-y-auto pr-1">
+              {result.issues.map((issue, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    onClick={() => goToLine(issue.line, issue.col)}
+                    className="flex w-full items-start gap-2 rounded-md border bg-card/60 p-2 text-left text-xs transition-colors hover:bg-accent"
+                  >
+                    {issue.level === "error" ? (
+                      <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
+                    ) : (
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    )}
+                    <span className="flex-1">{issue.message}</span>
+                    {issue.line && (
+                      <Badge variant="outline" className="shrink-0 px-1.5 py-0 font-mono text-[10px]">
+                        L{issue.line}
+                      </Badge>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Valida a sintaxe com um parser YAML real e, em arquivos do rAthena (com <code>Header</code>), confere Type,
+            Version, a lista <code>Body</code> e IDs repetidos. A correção segura só troca tabs por espaços e remove espaços
+            no fim das linhas — nunca reorganiza o arquivo.
+          </p>
+        </div>
+      </div>
     </div>
   )
 }

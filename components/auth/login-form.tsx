@@ -101,9 +101,9 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-md mx-auto">
+    <Card className="w-full border-border/80 bg-card/80 shadow-2xl shadow-black/10 backdrop-blur">
       <CardHeader>
-        <CardTitle className="text-2xl">Login</CardTitle>
+        <CardTitle className="font-display text-2xl tracking-tight">Login</CardTitle>
         <CardDescription>Entre com suas credenciais ou redes sociais</CardDescription>
       </CardHeader>
       <CardContent>
@@ -122,7 +122,7 @@ export function LoginForm() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="password">Senha</Label>
-              <Link href="/auth/forgot-password" className="text-sm text-blue-500 hover:text-blue-600">
+              <Link href="/auth/forgot-password" className="text-sm font-medium text-primary hover:underline underline-offset-4">
                 Esqueceu a senha?
               </Link>
             </div>
@@ -155,7 +155,7 @@ export function LoginForm() {
               <span className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">Ou continue com</span>
+              <span className="bg-card px-2 text-muted-foreground">Ou continue com</span>
             </div>
           </div>
 
@@ -191,10 +191,10 @@ export function LoginForm() {
           </div>
         </div>
       </CardContent>
-      <CardFooter className="text-center">
+      <CardFooter className="justify-center border-t pt-6">
         <div className="text-sm">
           <span className="text-muted-foreground">Não tem uma conta? </span>
-          <Link href="/auth/register" className="text-blue-500 hover:text-blue-600">
+          <Link href="/auth/register" className="font-medium text-primary hover:underline underline-offset-4">
             Registre-se
           </Link>
         </div>

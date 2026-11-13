@@ -3,7 +3,8 @@ import { query } from "@/lib/db"
 import { auth } from "@/lib/auth"
 import { getLocationFromIP } from "@/lib/geo-location"
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise
   try {
     // Verificar autenticação
     const session = await auth()
@@ -41,7 +42,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 }
 
 // Endpoint para registrar um novo login
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise
   try {
     const session = await auth()
 

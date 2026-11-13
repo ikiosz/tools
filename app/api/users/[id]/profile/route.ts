@@ -4,11 +4,12 @@ import { NextResponse } from 'next/server';
 
 export async function PUT(
 	request: Request,
-	{ params }: { params: { id: string } }
+	{ params: paramsPromise }: { params: Promise<{ id: string }> }
 ) {
+  const params = await paramsPromise
 	try {
 		// Await the params object
-		const awaitedParams = await params;
+		const awaitedParams = params;
 		const { id: userId } = awaitedParams;
 
 		// Só o próprio usuário ou um admin pode editar este perfil

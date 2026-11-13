@@ -1,116 +1,83 @@
 "use client"
 
+import { Crown, Eye, FileText, Users } from "lucide-react"
 import { useEffect, useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { AlertCircle, Users, Crown, FileText } from "lucide-react"
 
 interface Statistics {
   totalUsers: number
   totalFiles: number
   totalSupporters: number
   totalVisits: number
-  totalDownloads: number
-  dailyVisits: number
 }
+
+const fmt = (n: number | undefined) => (n ?? 0).toLocaleString("pt-BR")
 
 export function StatisticsDisplay() {
   const [stats, setStats] = useState<Statistics | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [visitRegistered, setVisitRegistered] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    const fetchStatistics = async () => {
+    let alive = true
+    const run = async () => {
       try {
-        // Verificar se já registramos a visita nesta sessão
-        const hasRegisteredVisit = sessionStorage.getItem("visitRegistered")
-
-        if (!hasRegisteredVisit) {
-          // Registrar visita apenas uma vez por sessão
-          await fetch("/api/statistics/visit", { method: "POST" })
-          sessionStorage.setItem("visitRegistered", "true")
-          setVisitRegistered(true)
+        // Registra a visita uma vez por sessão do navegador
+        let registered: string | null = null
+        try {
+          registered = sessionStorage.getItem("visitRegistered")
+        } catch {}
+        if (!registered) {
+          await fetch("/api/statistics/visit", { method: "POST" }).catch(() => {})
+          try {
+            sessionStorage.setItem("visitRegistered", "true")
+          } catch {}
         }
 
-        // Buscar estatísticas
-        const response = await fetch("/api/statistics")
-        if (!response.ok) {
-          throw new Error(`Erro ao buscar estatísticas: ${response.status}`)
-        }
-        const data = await response.json()
-        setStats(data)
+        const res = await fetch("/api/statistics")
+        if (!res.ok) throw new Error(String(res.status))
+        const data = await res.json()
+        if (alive) setStats(data)
       } catch (err) {
         console.error("Erro ao buscar estatísticas:", err)
-        setError(err instanceof Error ? err.message : "Erro desconhecido")
-      } finally {
-        setLoading(false)
+        if (alive) setFailed(true)
       }
     }
-
-    fetchStatistics()
+    run()
+    return () => {
+      alive = false
+    }
   }, [])
 
-  if (loading) {
-    return <div className="mt-6 text-center">Carregando estatísticas...</div>
-  }
+  // Se a API falhar, some discretamente em vez de mostrar um alerta vermelho
+  if (failed) return null
 
-  if (error) {
-    return (
-      <Alert variant="destructive" className="mt-6">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Erro</AlertTitle>
-        <AlertDescription>{error}</AlertDescription>
-      </Alert>
-    )
-  }
-
-  if (!stats) {
-    return null
-  }
+  const items = [
+    { label: "Usuários registrados", value: stats?.totalUsers, icon: Users },
+    { label: "Visitas totais", value: stats?.totalVisits, icon: Eye },
+    { label: "Apoiadores", value: stats?.totalSupporters, icon: Crown },
+    { label: "Arquivos disponíveis", value: stats?.totalFiles, icon: FileText },
+  ]
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mt-6">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Usuários</CardTitle>
-          <Users className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{stats.totalUsers}</div>
-          <p className="text-xs text-muted-foreground">Usuários registrados</p>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Visitantes</CardTitle>
-          <Users className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{stats.totalVisits || 0}</div>
-          <p className="text-xs text-muted-foreground">Visitantes totais</p>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Apoiadores</CardTitle>
-          <Crown className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{stats.totalSupporters || 0}</div>
-          <p className="text-xs text-muted-foreground">Apoiadores ativos</p>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Arquivos</CardTitle>
-          <FileText className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{stats.totalFiles || 0}</div>
-          <p className="text-xs text-muted-foreground">Arquivos disponíveis</p>
-        </CardContent>
-      </Card>
-    </div>
+    <dl className="grid grid-cols-2 overflow-hidden rounded-xl border bg-card/60 backdrop-blur-sm md:grid-cols-4">
+      {items.map(({ label, value, icon: Icon }, i) => (
+        <div
+          key={label}
+          className={[
+            "flex flex-col gap-1 p-5",
+            i % 2 === 1 ? "border-l" : "",
+            i >= 2 ? "border-t md:border-t-0" : "",
+            i === 2 ? "md:border-l" : "",
+          ].join(" ")}
+        >
+          <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </dt>
+          <dd className="font-display text-2xl font-bold tabular-nums tracking-tight">
+            {stats ? fmt(value) : <span className="inline-block h-7 w-16 animate-pulse rounded bg-muted align-middle" />}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }

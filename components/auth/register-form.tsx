@@ -107,9 +107,9 @@ export function RegisterForm() {
   }
 
   return (
-    <Card className="w-full max-w-md mx-auto">
+    <Card className="w-full border-border/80 bg-card/80 shadow-2xl shadow-black/10 backdrop-blur">
       <CardHeader>
-        <CardTitle className="text-2xl">Criar Conta</CardTitle>
+        <CardTitle className="font-display text-2xl tracking-tight">Criar Conta</CardTitle>
         <CardDescription>Registre-se para acessar as ferramentas do rAthena</CardDescription>
       </CardHeader>
       <CardContent>
@@ -172,7 +172,7 @@ export function RegisterForm() {
               <span className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">Ou continue com</span>
+              <span className="bg-card px-2 text-muted-foreground">Ou continue com</span>
             </div>
           </div>
 
@@ -198,10 +198,10 @@ export function RegisterForm() {
           </div>
         </div>
       </CardContent>
-      <CardFooter className="text-center">
+      <CardFooter className="justify-center border-t pt-6">
         <div className="w-full text-sm">
           <span className="text-muted-foreground">Já tem uma conta? </span>
-          <Link href="/auth/login" className="text-blue-500 hover:text-blue-600">
+          <Link href="/auth/login" className="font-medium text-primary hover:underline underline-offset-4">
             Faça login
           </Link>
         </div>

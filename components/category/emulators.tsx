@@ -3,7 +3,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Github, Star, GitFork, Code, BookOpen, MessageSquare } from "lucide-react"
-import Link from "next/link"
 
 // Tipo para os emuladores
 type Emulator = {
@@ -57,8 +56,8 @@ export function Emulators() {
   ]
 
   return (
-    <div className="mt-6">
-      <Card className="border">
+    <div>
+      <Card className="bg-card/70 backdrop-blur-sm">
         <CardHeader>
           <CardTitle>Emuladores de Servidor Ragnarok Online</CardTitle>
           <CardDescription>
@@ -68,8 +67,8 @@ export function Emulators() {
         <CardContent>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {emulators.map((emulator) => (
-              <Card key={emulator.id} className="border overflow-hidden">
-                <div className="h-2 bg-gradient-to-r from-blue-500 to-purple-500"></div>
+              <Card key={emulator.id} className="overflow-hidden bg-background/60 transition-colors hover:border-primary/40">
+                <div className="h-1 bg-brand"></div>
                 <CardHeader>
                   <div className="flex justify-between items-start">
                     <CardTitle className="flex items-center gap-2">
@@ -92,7 +91,7 @@ export function Emulators() {
                       </Badge>
                     </CardTitle>
                     <div className="flex items-center gap-2 text-sm">
-                      <span className="px-2 py-1 rounded bg-slate-700 text-xs">{emulator.language}</span>
+                      <span className="px-2 py-1 rounded bg-muted text-xs font-medium">{emulator.language}</span>
                       <span className="flex items-center">
                         <Star className="h-3.5 w-3.5 mr-1 text-yellow-500" />
                         {emulator.stars}
@@ -109,31 +108,31 @@ export function Emulators() {
                   <div className="text-sm text-muted-foreground mb-4">Última atualização: {emulator.lastUpdate}</div>
 
                   <div className="flex flex-wrap gap-2">
-                    <Link href={emulator.githubUrl} target="_blank" rel="noopener noreferrer">
-                      <Button variant="outline" size="sm">
-                        <Github className="h-4 w-4 mr-1" /> GitHub
-                      </Button>
-                    </Link>
-                    {emulator.websiteUrl && (
-                      <Link href={emulator.websiteUrl} target="_blank" rel="noopener noreferrer">
-                        <Button variant="outline" size="sm">
-                          <Code className="h-4 w-4 mr-1" /> Site Oficial
+                    <Button variant="outline" size="sm" asChild>
+                          <a href={emulator.githubUrl} target="_blank" rel="noopener noreferrer">
+                            <Github className="h-4 w-4 " /> GitHub
+                          </a>
                         </Button>
-                      </Link>
+                    {emulator.websiteUrl && (
+                      <Button variant="outline" size="sm" asChild>
+                          <a href={emulator.websiteUrl} target="_blank" rel="noopener noreferrer">
+                            <Code className="h-4 w-4 " /> Site Oficial
+                          </a>
+                        </Button>
                     )}
                     {emulator.docsUrl && (
-                      <Link href={emulator.docsUrl} target="_blank" rel="noopener noreferrer">
-                        <Button variant="outline" size="sm">
-                          <BookOpen className="h-4 w-4 mr-1" /> Documentação
+                      <Button variant="outline" size="sm" asChild>
+                          <a href={emulator.docsUrl} target="_blank" rel="noopener noreferrer">
+                            <BookOpen className="h-4 w-4 " /> Documentação
+                          </a>
                         </Button>
-                      </Link>
                     )}
                     {emulator.forumUrl && (
-                      <Link href={emulator.forumUrl} target="_blank" rel="noopener noreferrer">
-                        <Button variant="outline" size="sm">
-                          <MessageSquare className="h-4 w-4 mr-1" /> Fórum
+                      <Button variant="outline" size="sm" asChild>
+                          <a href={emulator.forumUrl} target="_blank" rel="noopener noreferrer">
+                            <MessageSquare className="h-4 w-4 " /> Fórum
+                          </a>
                         </Button>
-                      </Link>
                     )}
                   </div>
                 </CardContent>

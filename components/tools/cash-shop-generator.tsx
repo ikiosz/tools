@@ -596,7 +596,7 @@ Body:
                 {/* Adicionar nova aba */}
                 <div className="space-y-2">
                   <Label htmlFor="new-tab">Adicionar Nova Aba</Label>
-                  <Select onValueChange={(value) => addTab(value)}>
+                  <Select value="" onValueChange={(value) => addTab(value)}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione o tipo de aba" />
                     </SelectTrigger>
@@ -820,7 +820,7 @@ Body:
                       <p className="text-muted-foreground mb-4">
                         Selecione uma aba existente ou crie uma nova para começar a adicionar itens.
                       </p>
-                      <Select onValueChange={(value) => addTab(value)}>
+                      <Select value="" onValueChange={(value) => addTab(value)}>
                         <SelectTrigger className="w-[200px] mx-auto">
                           <SelectValue placeholder="Criar nova aba" />
                         </SelectTrigger>

@@ -1,17 +1,13 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { Users } from "lucide-react"
-import Image from "next/image"
-import Link from "next/link"
+import { DISCORD_URL, DiscordIcon } from "@/components/brand"
+import { ArrowUpRight } from "lucide-react"
 import { useEffect, useState } from "react"
 
 interface DiscordServerData {
   name: string
   members: number
   online: number
-  icon?: string
 }
 
 export function DiscordServerWidget() {
@@ -36,7 +32,7 @@ export function DiscordServerWidget() {
             online: data.online ?? 0,
           })
         }
-      } catch (e) {
+      } catch {
         // mantém os valores de reserva
       }
     }
@@ -52,48 +48,27 @@ export function DiscordServerWidget() {
   }, [])
 
   return (
-    <Link href="https://discord.gg/UNKKhdqyHx" target="_blank" rel="noopener noreferrer" className="block">
-      <Card className="p-4 hover:bg-accent/50 transition-colors cursor-pointer border-2 hover:border-primary/20 max-w-md mx-auto">
-        <div className="flex items-center gap-4">
-          {/* Server Icon */}
-          <div className="relative w-12 h-12 rounded-full overflow-hidden bg-primary/10 flex items-center justify-center">
-            <Image
-              src="/logo-new.png"
-              alt="Discord Server Icon"
-              width={48}
-              height={48}
-              className="rounded-full object-cover"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement
-                target.style.display = "none"
-              }}
-            />
-            <div className="absolute inset-0 bg-primary/20 rounded-full flex items-center justify-center">
-              <Users className="w-6 h-6 text-primary" />
-            </div>
-          </div>
-
-          {/* Server Info */}
-          <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-sm text-foreground truncate">{serverData.name}</h3>
-            <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
-              <div className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                <span>{serverData.online.toLocaleString()} Online</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <Users className="w-3 h-3" />
-                <span>{serverData.members.toLocaleString()} Membros</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Join Button */}
-          <Button size="sm" className="bg-[#5865F2] hover:bg-[#4752C4] text-white px-4 py-2 text-sm font-medium">
-            Entrar
-          </Button>
-        </div>
-      </Card>
-    </Link>
+    <a
+      href={DISCORD_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group inline-flex items-center gap-3 rounded-full border bg-card/70 py-1.5 pl-1.5 pr-4 text-sm shadow-sm backdrop-blur transition-colors hover:border-[#5865F2]/50 hover:bg-card"
+    >
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#5865F2] text-white">
+        <DiscordIcon className="h-4 w-4" />
+      </span>
+      <span className="flex items-center gap-3">
+        <span className="font-semibold">{serverData.name}</span>
+        <span className="hidden items-center gap-1.5 text-muted-foreground sm:flex">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          {serverData.online.toLocaleString("pt-BR")} online
+        </span>
+        <span className="text-muted-foreground">· {serverData.members.toLocaleString("pt-BR")} membros</span>
+      </span>
+      <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
+    </a>
   )
 }

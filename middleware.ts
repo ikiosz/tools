@@ -34,20 +34,23 @@ export async function middleware(request: NextRequest) {
           const isMobile = /mobile|android|iphone|ipad|ipod/i.test(userAgent)
 
           // Detectar o navegador
+          // A ordem importa: Edge e Opera também contêm "Chrome", e o Chrome
+          // contém "Safari" no user agent.
           let browser = "Desconhecido"
-          if (userAgent.includes("Chrome")) browser = "Chrome"
+          if (/Edg\//.test(userAgent)) browser = "Edge"
+          else if (/OPR\/|Opera/.test(userAgent)) browser = "Opera"
           else if (userAgent.includes("Firefox")) browser = "Firefox"
+          else if (userAgent.includes("Chrome")) browser = "Chrome"
           else if (userAgent.includes("Safari")) browser = "Safari"
-          else if (userAgent.includes("Edge")) browser = "Edge"
-          else if (userAgent.includes("Opera") || userAgent.includes("OPR")) browser = "Opera"
 
           // Detectar sistema operacional
+          // Android contém "Linux" e iPhone/iPad contêm "Mac OS X": testar antes.
           let os = "Desconhecido"
-          if (userAgent.includes("Windows")) os = "Windows"
+          if (userAgent.includes("Android")) os = "Android"
+          else if (/iPhone|iPad|iPod/.test(userAgent)) os = "iOS"
+          else if (userAgent.includes("Windows")) os = "Windows"
           else if (userAgent.includes("Mac")) os = "MacOS"
           else if (userAgent.includes("Linux")) os = "Linux"
-          else if (userAgent.includes("Android")) os = "Android"
-          else if (userAgent.includes("iOS") || userAgent.includes("iPhone") || userAgent.includes("iPad")) os = "iOS"
 
           deviceInfo = `${isMobile ? "Mobile" : "Desktop"}, ${browser}, ${os}`
         }

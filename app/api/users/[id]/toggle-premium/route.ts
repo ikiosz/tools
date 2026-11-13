@@ -4,13 +4,14 @@ import { NextResponse } from 'next/server';
 
 export async function PUT(
 	request: Request,
-	{ params }: { params: { id: string } }
+	{ params: paramsPromise }: { params: Promise<{ id: string }> }
 ) {
+  const params = await paramsPromise
 	try {
 		const guard = await requireAdmin();
 		if ('response' in guard) return guard.response;
 
-		const userId = (await params).id;
+		const userId = params.id;
 
 		// Primeiro, verificamos o status atual do usuário
 		const [user] = (await queryPool(

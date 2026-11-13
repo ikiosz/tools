@@ -1,5 +1,6 @@
 "use client"
 
+import { downloadText, writeScalar } from "@/lib/translate-client"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,13 +14,34 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { ScrollArea } from "@/components/ui/scroll-area"
 
+// Constantes de SubType do rAthena (sem o prefixo W_ / AMMO_ / CARD_)
+const SUBTYPES: Record<string, { value: string; label: string }[]> = {
+  Weapon: [
+    ["Dagger", "Adaga"], ["1hSword", "Espada de 1 mão"], ["2hSword", "Espada de 2 mãos"], ["1hSpear", "Lança de 1 mão"],
+    ["2hSpear", "Lança de 2 mãos"], ["1hAxe", "Machado de 1 mão"], ["2hAxe", "Machado de 2 mãos"], ["Mace", "Maça"],
+    ["2hMace", "Maça de 2 mãos"], ["Staff", "Cajado"], ["2hStaff", "Cajado de 2 mãos"], ["Bow", "Arco"],
+    ["Knuckle", "Soqueira"], ["Musical", "Instrumento"], ["Whip", "Chicote"], ["Book", "Livro"], ["Katar", "Katar"],
+    ["Revolver", "Revólver"], ["Rifle", "Rifle"], ["Gatling", "Gatling"], ["Shotgun", "Espingarda"],
+    ["Grenade", "Lança-granadas"], ["Huuma", "Shuriken Huuma"],
+  ].map(([value, label]) => ({ value, label: `${label} (${value})` })),
+  Ammo: [
+    ["Arrow", "Flecha"], ["Dagger", "Adaga de arremesso"], ["Bullet", "Bala"], ["Shell", "Cartucho"],
+    ["Grenade", "Granada"], ["Shuriken", "Shuriken"], ["Kunai", "Kunai"], ["Cannonball", "Bala de canhão"],
+    ["Throwweapon", "Arma de arremesso"],
+  ].map(([value, label]) => ({ value, label: `${label} (${value})` })),
+  Card: [
+    { value: "Normal", label: "Normal" },
+    { value: "Enchant", label: "Encantamento (Enchant)" },
+  ],
+}
+
 export function ItemDbGenerator() {
   const { toast } = useToast()
   const [itemId, setItemId] = useState("20001")
   const [aegisName, setAegisName] = useState("CUSTOM_ITEM")
   const [name, setName] = useState("Custom Item")
   const [type, setType] = useState("Weapon")
-  const [subType, setSubType] = useState("1")
+  const [subType, setSubType] = useState("Dagger")
   const [buy, setBuy] = useState(20000)
   const [sell, setSell] = useState(10000)
   const [weight, setWeight] = useState(100)
@@ -89,16 +111,14 @@ export function ItemDbGenerator() {
     let yaml = ""
     yaml += `  - Id: ${itemId}\n`
     yaml += `    AegisName: ${aegisName}\n`
-    yaml += `    Name: ${name}\n`
+    yaml += `    Name: ${writeScalar(name)}\n`
     yaml += `    Type: ${type}\n`
 
-    // SubType no rAthena espera uma constante (ex: W_DAGGER), não um número.
-    // Só emitir quando o usuário informou um valor não-numérico válido.
-    if (type === "Weapon" || type === "Ammo" || type === "Card") {
-      const subTypeTrimmed = subType.trim()
-      if (subTypeTrimmed && Number.isNaN(Number(subTypeTrimmed))) {
-        yaml += `    SubType: ${subTypeTrimmed}\n`
-      }
+    // SubType usa o nome da constante SEM o prefixo (Dagger, 1hSword, Arrow...);
+    // o rAthena adiciona W_/AMMO_ sozinho.
+    const subTypeOptions = SUBTYPES[type]
+    if (subTypeOptions && subTypeOptions.some((o) => o.value === subType)) {
+      yaml += `    SubType: ${subType}\n`
     }
 
     yaml += `    Buy: ${buy}\n`
@@ -130,7 +150,8 @@ export function ItemDbGenerator() {
     }
 
     if (isEquipment && locations) {
-      yaml += `    Locations: ${locations}\n`
+      // Locations é um mapa no rAthena (Right_Hand: true), não um valor simples
+      yaml += `    Locations:\n      ${locations}: true\n`
     }
 
     if (type === "Weapon" && weaponLevel > 0) {
@@ -216,13 +237,10 @@ export function ItemDbGenerator() {
   }
 
   const downloadYaml = () => {
-    const element = document.createElement("a")
-    const file = new Blob([generatedYaml], { type: "text/plain" })
-    element.href = URL.createObjectURL(file)
-    element.download = `${aegisName.toLowerCase()}_item.yml`
-    document.body.appendChild(element)
-    element.click()
-    document.body.removeChild(element)
+    // O arquivo baixado precisa de Header/Body para ser um DB válido.
+    // (Copiar continua só com a entrada, para colar dentro de um item_db existente.)
+    const full = `Header:\n  Type: ITEM_DB\n  Version: 3\n\nBody:\n${generatedYaml}`
+    downloadText(full, `${aegisName.toLowerCase()}_item_db.yml`, "application/x-yaml")
   }
 
   const closeOutput = () => {
@@ -323,11 +341,15 @@ export function ItemDbGenerator() {
 
               <div className="space-y-2">
                 <Label htmlFor="type">Tipo</Label>
-                <Select value={type} onValueChange={setType}>
+                <Select value={type} onValueChange={(v) => {
+                    setType(v)
+                    setSubType(SUBTYPES[v]?.[0]?.value ?? "")
+                  }}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione o tipo" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="Healing">Cura (poções)</SelectItem>
                     <SelectItem value="Weapon">Arma</SelectItem>
                     <SelectItem value="Armor">Armadura</SelectItem>
                     <SelectItem value="Ammo">Munição</SelectItem>
@@ -338,15 +360,21 @@ export function ItemDbGenerator() {
                 </Select>
               </div>
 
-              {(type === "Weapon" || type === "Ammo" || type === "Card") && (
+              {SUBTYPES[type] && (
                 <div className="space-y-2">
                   <Label htmlFor="sub-type">SubTipo</Label>
-                  <Input
-                    id="sub-type"
-                    value={subType}
-                    onChange={(e) => setSubType(e.target.value)}
-                    placeholder="Ex: 1"
-                  />
+                  <Select value={subType} onValueChange={setSubType}>
+                    <SelectTrigger id="sub-type">
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SUBTYPES[type].map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
 

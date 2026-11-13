@@ -54,7 +54,7 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <Card className="w-full max-w-md mx-auto">
+      <Card className="w-full border-border/80 bg-card/80 shadow-2xl shadow-black/10 backdrop-blur">
         <CardHeader>
           <CardTitle className="text-2xl flex items-center gap-2">
             <CheckCircle2 className="h-6 w-6 text-green-500" /> E-mail enviado
@@ -86,9 +86,9 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <Card className="w-full max-w-md mx-auto">
+    <Card className="w-full border-border/80 bg-card/80 shadow-2xl shadow-black/10 backdrop-blur">
       <CardHeader>
-        <CardTitle className="text-2xl">Recuperar senha</CardTitle>
+        <CardTitle className="font-display text-2xl tracking-tight">Recuperar senha</CardTitle>
         <CardDescription>
           Digite o e-mail da sua conta e enviaremos um link para você criar uma nova senha.
         </CardDescription>

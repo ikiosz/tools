@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { queryPool } from "@/lib/db"
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise
   try {
     const categoryId = params.id
 

@@ -36,8 +36,7 @@ export default async function AuthErrorPage({
   const mensagem = MENSAGENS[codigo] || MENSAGENS.default
 
   return (
-    <main className="min-h-screen theme-gradient flex items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-md mx-auto">
+    <Card className="w-full border-border/80 bg-card/80 shadow-2xl shadow-black/10 backdrop-blur">
         <CardHeader>
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-6 w-6 text-amber-500 shrink-0" />
@@ -59,7 +58,6 @@ export default async function AuthErrorPage({
             </Link>
           </Button>
         </CardFooter>
-      </Card>
-    </main>
+    </Card>
   )
 }

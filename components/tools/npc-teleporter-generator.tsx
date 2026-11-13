@@ -1,5 +1,6 @@
 "use client"
 
+import { encodeCp1252 } from "@/lib/encoding"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -158,13 +159,6 @@ export function NpcTeleporterGenerator() {
         return
       }
 
-      // Sanitize an id so it can be used as a script label
-      const makeLabel = (id: string) => {
-        let label = String(id).replace(/[^A-Za-z0-9_]/g, "_")
-        if (/^[0-9]/.test(label)) label = "L_" + label
-        return label.toUpperCase()
-      }
-
       // A category is only "active" for menu/switch/label purposes when it is
       // enabled AND has at least one destination. This keeps the menu option,
       // the switch case (goto LABEL) and the LABEL: definition consistent.
@@ -185,6 +179,21 @@ export function NpcTeleporterGenerator() {
         toast({
           title: "Erro",
           description: "Ative pelo menos uma categoria (Cidades, Campos ou Cavernas) e adicione ao menos um destino",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Destino sem mapa geraria warp "" (o jogador não vai a lugar nenhum)
+      const semMapa = [
+        ...(hasCities ? cityLocations : []),
+        ...(hasFields ? fieldLocations : []),
+        ...(hasCaves ? caveLocations : []),
+      ].filter((loc) => !String(loc.map || "").trim())
+      if (semMapa.length > 0) {
+        toast({
+          title: "Erro",
+          description: `Preencha o mapa de: ${semMapa.map((l) => l.name || "(sem nome)").join(", ")}`,
           variant: "destructive",
         })
         return
@@ -280,16 +289,19 @@ CIDADES:
 \tmes "Escolha a cidade:";
 \tnext;
 \tmenu
-${cityLocations.map((loc) => `\t\t"${loc.name}",\t\t${makeLabel(loc.id)},`).join("\n")}
+${cityLocations.map((loc, i) => `\t\t"${loc.name}",\t\tL_C${i + 1},`).join("\n")}
 \t\t"« Voltar",\t\t-;
 \tclose;
 
 ${cityLocations
   .map(
-    (loc) =>
-      `${makeLabel(loc.id)}:\t${
-        enableLastWarp ? 'callfunc "F_TeleWarp"' : "warp"
-      }, "${loc.map}",\t${loc.x},${loc.y};\tend;`,
+    // Rótulos curtos (L_C1...): o rAthena recusa rótulos com mais de 23 caracteres.
+    (loc, i) =>
+      `L_C${i + 1}:\t${
+        enableLastWarp
+          ? `callfunc "F_TeleWarp", "${loc.map}", ${loc.x}, ${loc.y};`
+          : `warp "${loc.map}", ${loc.x}, ${loc.y};`
+      }\tend;`,
   )
   .join("\n")}
 
@@ -306,16 +318,19 @@ CAMPOS:
 \tmes "Escolha o campo:";
 \tnext;
 \tmenu
-${fieldLocations.map((loc) => `\t\t"${loc.name}",\t${makeLabel(loc.id)},`).join("\n")}
+${fieldLocations.map((loc, i) => `\t\t"${loc.name}",\tL_F${i + 1},`).join("\n")}
 \t\t"« Voltar",\t\t\t\t-;
 \tclose;
 
 ${fieldLocations
   .map(
-    (loc) =>
-      `${makeLabel(loc.id)}:\t${
-        enableLastWarp ? 'callfunc "F_TeleWarp"' : "warp"
-      }, "${loc.map}",\t${loc.x},${loc.y};\tend;`,
+    // Rótulos curtos (L_C1...): o rAthena recusa rótulos com mais de 23 caracteres.
+    (loc, i) =>
+      `L_F${i + 1}:\t${
+        enableLastWarp
+          ? `callfunc "F_TeleWarp", "${loc.map}", ${loc.x}, ${loc.y};`
+          : `warp "${loc.map}", ${loc.x}, ${loc.y};`
+      }\tend;`,
   )
   .join("\n")}
 
@@ -332,16 +347,19 @@ CAVERNAS:
 \tmes "Escolha a caverna ou dungeon:";
 \tnext;
 \tmenu
-${caveLocations.map((loc) => `\t\t"${loc.name}",\t\t${makeLabel(loc.id)},`).join("\n")}
+${caveLocations.map((loc, i) => `\t\t"${loc.name}",\t\tL_D${i + 1},`).join("\n")}
 \t\t"« Voltar",\t\t\t\t-;
 \tclose;
 
 ${caveLocations
   .map(
-    (loc) =>
-      `${makeLabel(loc.id)}:\t${
-        enableLastWarp ? 'callfunc "F_TeleWarp"' : "warp"
-      }, "${loc.map}",\t${loc.x},${loc.y};\tend;`,
+    // Rótulos curtos (L_C1...): o rAthena recusa rótulos com mais de 23 caracteres.
+    (loc, i) =>
+      `L_D${i + 1}:\t${
+        enableLastWarp
+          ? `callfunc "F_TeleWarp", "${loc.map}", ${loc.x}, ${loc.y};`
+          : `warp "${loc.map}", ${loc.x}, ${loc.y};`
+      }\tend;`,
   )
   .join("\n")}
 
@@ -396,7 +414,7 @@ ${caveLocations
   const downloadScript = () => {
     try {
       const element = document.createElement("a")
-      const file = new Blob([output], { type: "text/plain" })
+      const file = new Blob([encodeCp1252(output).bytes], { type: "text/plain;charset=windows-1252" }) // ANSI: o rAthena/cliente não entendem acentos em UTF-8
       element.href = URL.createObjectURL(file)
       element.download = `${npcName.replace(/\s+/g, "_")}_teleporter.txt`
       document.body.appendChild(element)

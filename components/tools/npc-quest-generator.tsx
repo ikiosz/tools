@@ -1,5 +1,6 @@
 "use client"
 
+import { encodeCp1252 } from "@/lib/encoding"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -215,7 +216,10 @@ export function NpcQuestGenerator() {
         .normalize("NFD")
         .replace(/[̀-ͯ]/g, "")
         .replace(/[^A-Za-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "")
         .toUpperCase()
+        // "QUEST_" + 24 caracteres: fica dentro do limite de nome de variável do rAthena
+        .slice(0, 24) || "MISSAO"
       // Coordenadas/direção com defaults seguros quando vazias
       const safeCoordX = coordX.trim() || "0"
       const safeCoordY = coordY.trim() || "0"
@@ -273,13 +277,22 @@ export function NpcQuestGenerator() {
         }
       }
 
-      // Quest repeat check
+      // Controle de repetição. Antes: com "repetível" ligado a quest só podia
+      // ser feita UMA vez (a variável nunca zerava e "F_ClearDaily" não existe
+      // no rAthena); com ele desligado dava para repetir infinitamente.
       if (questRepeat) {
-        script += `\t// Verificar se a quest pode ser repetida\n`
-        script += `\tif (#QUEST_${questVarName} == 1) {\n`
+        script += `\t// Quest repetível: libera de novo 24h depois de concluir\n`
+        script += `\tif (QUEST_${questVarName} > gettimetick(2)) {\n`
         script += `\t\tmes "[${npcColor ? "^" + npcColor : ""}${npcName}^000000]";\n`
         script += `\t\tmes "Você já completou esta missão recentemente.";\n`
         script += `\t\tmes "Volte mais tarde para uma nova tarefa.";\n`
+        script += `\t\tclose;\n`
+        script += `\t}\n\n`
+      } else {
+        script += `\t// Quest única: só pode ser concluída uma vez por personagem\n`
+        script += `\tif (QUEST_${questVarName}) {\n`
+        script += `\t\tmes "[${npcColor ? "^" + npcColor : ""}${npcName}^000000]";\n`
+        script += `\t\tmes "Você já completou esta missão. Obrigado pela ajuda!";\n`
         script += `\t\tclose;\n`
         script += `\t}\n\n`
       }
@@ -360,10 +373,11 @@ export function NpcQuestGenerator() {
         script += `\t\t\tspecialeffect EF_BLESSING;\n`
       }
 
-      // Set quest as completed if repeatable
+      // Marca a quest como concluída
       if (questRepeat) {
-        script += `\t\t\tset #QUEST_${questVarName}, 1;\n`
-        script += `\t\t\tcallfunc "F_ClearDaily", 86400; // Reset após 24h\n`
+        script += `\t\t\tQUEST_${questVarName} = gettimetick(2) + 86400; // libera de novo em 24h\n`
+      } else {
+        script += `\t\t\tQUEST_${questVarName} = 1;\n`
       }
 
       // Announce completion if enabled
@@ -439,7 +453,7 @@ export function NpcQuestGenerator() {
   const downloadScript = () => {
     try {
       const element = document.createElement("a")
-      const file = new Blob([output], { type: "text/plain" })
+      const file = new Blob([encodeCp1252(output).bytes], { type: "text/plain;charset=windows-1252" }) // ANSI: o rAthena/cliente não entendem acentos em UTF-8
       element.href = URL.createObjectURL(file)
       element.download = `quest_${questName.replace(/\s+/g, "_").toLowerCase()}.txt`
       document.body.appendChild(element)

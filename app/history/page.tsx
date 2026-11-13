@@ -1,13 +1,6 @@
 'use client';
 
-import { Footer } from '@/components/footer';
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from '@/components/ui/card';
+import { PageHeader } from '@/components/page-header';
 import {
 	Table,
 	TableBody,
@@ -16,72 +9,54 @@ import {
 	TableHeader,
 	TableRow,
 } from '@/components/ui/table';
+import { Activity, Loader2 } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 export default function HistoryPage() {
 	const router = useRouter();
-	const [isLoading, setIsLoading] = useState(true);
-	const { data: session, status } = useSession();
-	const user = session?.user;
+	const { status } = useSession();
 
+	// Antes redirecionava enquanto a sessão ainda carregava, mandando até
+	// usuários logados para o login. Agora só redireciona quando é certeza.
 	useEffect(() => {
-		if (!user) {
-			router.push('/auth/login');
-			return;
-		}
+		if (status === 'unauthenticated') router.push('/auth/login');
+	}, [status, router]);
 
-		setIsLoading(false);
-	}, [router]);
-
-	if (isLoading) {
+	if (status !== 'authenticated') {
 		return (
-			<main className="min-h-screen theme-gradient">
-				<div className="container mx-auto px-4 py-16 flex justify-center items-center">
-					<div className="w-8 h-8 border-4 border-t-blue-500 border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
-				</div>
-				<Footer />
+			<main className="container flex justify-center py-24">
+				<Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
 			</main>
 		);
 	}
 
 	return (
-		<main className="min-h-screen theme-gradient">
-			<div className="container mx-auto px-4 py-8">
-				<h1 className="text-3xl font-bold mb-6">
-					Histórico de Atividades
-				</h1>
-
-				<Card>
-					<CardHeader>
-						<CardTitle>Atividades Recentes</CardTitle>
-						<CardDescription>
-							Histórico de uso das ferramentas
-						</CardDescription>
-					</CardHeader>
-					<CardContent>
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>Data</TableHead>
-									<TableHead>Ferramenta</TableHead>
-									<TableHead>Ação</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								<TableRow>
-									<TableCell
-										colSpan={3}
-										className="text-center py-8 text-muted-foreground"
-									>
-										Nenhuma atividade registrada ainda.
-									</TableCell>
-								</TableRow>
-							</TableBody>
-						</Table>
-					</CardContent>
-				</Card>
+		<main className="container max-w-4xl">
+			<PageHeader
+				eyebrow="Conta"
+				icon={<Activity />}
+				title="Histórico de atividades"
+				description="Histórico de uso das ferramentas."
+			/>
+			<div className="overflow-hidden rounded-xl border bg-card/70">
+				<Table>
+					<TableHeader className="bg-muted/50">
+						<TableRow>
+							<TableHead>Data</TableHead>
+							<TableHead>Ferramenta</TableHead>
+							<TableHead>Ação</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						<TableRow>
+							<TableCell colSpan={3} className="py-12 text-center text-muted-foreground">
+								Nenhuma atividade registrada ainda.
+							</TableCell>
+						</TableRow>
+					</TableBody>
+				</Table>
 			</div>
 		</main>
 	);

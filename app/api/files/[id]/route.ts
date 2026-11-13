@@ -5,8 +5,9 @@ import { NextResponse } from 'next/server';
 // Função para excluir um arquivo
 export async function DELETE(
 	request: Request,
-	{ params }: { params: { id: string } }
+	{ params: paramsPromise }: { params: Promise<{ id: string }> }
 ) {
+  const params = await paramsPromise
 	try {
 		const guard = await requireAdmin();
 		if ('response' in guard) return guard.response;
@@ -56,8 +57,9 @@ export async function DELETE(
 // Função para atualizar informações de um arquivo
 export async function PUT(
 	request: Request,
-	{ params }: { params: { id: string } }
+	{ params: paramsPromise }: { params: Promise<{ id: string }> }
 ) {
+  const params = await paramsPromise
 	try {
 		const guard = await requireAdmin();
 		if ('response' in guard) return guard.response;

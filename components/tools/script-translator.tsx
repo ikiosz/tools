@@ -1,267 +1,212 @@
 "use client"
 
-import type React from "react"
-
-import { useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Card, CardContent } from "@/components/ui/card"
-import { Copy, FileDown, Loader2, Upload } from "@/lucide-react"
-import { useToast } from "@/hooks/use-toast"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
-import { Input } from "@/components/ui/input"
-
-interface TranslationCache {
-  [key: string]: string
-}
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+import { useToast } from "@/hooks/use-toast"
+import { applyScriptTranslations, collectScriptTexts } from "@/lib/script-translate"
+import { downloadEncoded } from "@/lib/encoding"
+import { TRANSLATE_LANGUAGES, translateTexts } from "@/lib/translate-client"
+import { ArrowRightLeft, Copy, FileDown, Languages, Loader2, Square, Upload } from "lucide-react"
+import type React from "react"
+import { useMemo, useRef, useState } from "react"
 
 export function ScriptTranslator() {
   const { toast } = useToast()
   const [inputScript, setInputScript] = useState("")
   const [outputScript, setOutputScript] = useState("")
-  const [isTranslating, setIsTranslating] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [sourceLang, setSourceLang] = useState("en")
+  const [running, setRunning] = useState(false)
+  const [progress, setProgress] = useState({ done: 0, total: 0 })
+  const [sourceLang, setSourceLang] = useState("auto")
   const [targetLang, setTargetLang] = useState("pt")
-  const [fileToTranslate, setFileToTranslate] = useState<File | null>(null)
+  const [fileName, setFileName] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const abortRef = useRef<AbortController | null>(null)
+
+  const textCount = useMemo(() => new Set(collectScriptTexts(inputScript)).size, [inputScript])
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0]
-      setFileToTranslate(file)
-
-      const reader = new FileReader()
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          setInputScript(event.target.result as string)
-        }
-      }
-      reader.readAsText(file)
+    const file = e.target.files?.[0]
+    e.target.value = ""
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      setInputScript(String(reader.result || ""))
+      setFileName(file.name)
+      setOutputScript("")
     }
+    reader.readAsText(file, "utf-8")
   }
 
   const translateScript = async () => {
-    if (!inputScript.trim()) {
+    const texts = collectScriptTexts(inputScript)
+    if (!texts.length) {
       toast({
-        title: "Erro",
-        description: "Por favor, insira um script para traduzir.",
+        title: "Nada para traduzir",
+        description: "Não encontrei falas (mes, select, menu, dispbottom, announce...) no script.",
         variant: "destructive",
       })
       return
     }
 
-    setIsTranslating(true)
-    setProgress(0)
+    const controller = new AbortController()
+    abortRef.current = controller
+    setRunning(true)
+    setProgress({ done: 0, total: 0 })
 
     try {
-      const lines = inputScript.split("\n")
-      let translatedText = ""
-      const totalLines = lines.length
-
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i]
-        const translatedLine = await translateLine(line, sourceLang, targetLang)
-        translatedText += translatedLine + "\n"
-        setProgress(Math.round(((i + 1) / totalLines) * 100))
+      const map = await translateTexts(texts, {
+        source: sourceLang,
+        target: targetLang,
+        signal: controller.signal,
+        onProgress: (done, total) => setProgress({ done, total }),
+      })
+      const { script, changed } = applyScriptTranslations(inputScript, map)
+      setOutputScript(script)
+      toast({ title: "Tradução concluída", description: `${changed} textos traduzidos.` })
+    } catch (error) {
+      if ((error as Error)?.name !== "AbortError") {
+        toast({
+          title: "Erro na tradução",
+          description: error instanceof Error ? error.message : "Tente novamente em instantes.",
+          variant: "destructive",
+        })
       }
-
-      setOutputScript(translatedText)
-
-      toast({
-        title: "Tradução concluída",
-        description: "O script foi traduzido com sucesso.",
-      })
-    } catch (error) {
-      console.error("Erro na tradução:", error)
-      toast({
-        title: "Erro na tradução",
-        description: "Ocorreu um erro ao traduzir o script. Tente novamente mais tarde.",
-        variant: "destructive",
-      })
     } finally {
-      setIsTranslating(false)
-    }
-  }
-
-  const translateLine = async (line: string, sourceLang: string, targetLang: string): Promise<string> => {
-    // Traduzir apenas argumentos de comandos de diálogo, deixando nomes de mapa/label
-    // (ex.: warp "prontera") e outras strings intactas.
-    const dialogCommandRegex = /\b(mes|menu|select|dispbottom|announce)\b/i
-    if (!dialogCommandRegex.test(line)) {
-      return line
-    }
-
-    const regex = /"(.*?)"/g
-    let translatedLine = line
-    const matches = [...line.matchAll(regex)]
-
-    for (let i = 0; i < matches.length; i++) {
-      const textInsideQuotes = matches[i][1]
-      if (!textInsideQuotes.trim()) continue
-      const translatedSpeech = await translateSpeech(textInsideQuotes.trim(), sourceLang, targetLang)
-      translatedLine = translatedLine.replace(`"${textInsideQuotes}"`, `"${translatedSpeech}"`)
-    }
-
-    return translatedLine
-  }
-
-  const translateSpeech = async (text: string, sourceLang: string, targetLang: string): Promise<string> => {
-    const apiUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURI(
-      text,
-    )}`
-
-    try {
-      const response = await fetch(apiUrl)
-      const data = await response.json()
-      return data[0][0][0]
-    } catch (error) {
-      console.error("Erro ao traduzir texto:", error)
-      return text // Retorna o texto original em caso de erro
+      setRunning(false)
+      abortRef.current = null
     }
   }
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(outputScript)
-    toast({
-      title: "Copiado!",
-      description: "Script traduzido copiado para a área de transferência.",
-    })
+    toast({ title: "Copiado!", description: "Script traduzido copiado para a área de transferência." })
   }
 
   const downloadScript = () => {
-    const element = document.createElement("a")
-    const file = new Blob([outputScript], { type: "text/plain" })
-    element.href = URL.createObjectURL(file)
-    const fileName = fileToTranslate
-      ? fileToTranslate.name.replace(/\.[^/.]+$/, "") + "_traduzido.txt"
-      : "script_traduzido.txt"
-    element.download = fileName
-    document.body.appendChild(element)
-    element.click()
-    document.body.removeChild(element)
+    const name = fileName
+      ? fileName.replace(/(\.[^/.]+)?$/, (ext) => `_${targetLang}${ext || ".txt"}`)
+      : `script_${targetLang}.txt`
+    // Idiomas latinos em ANSI (o que o rAthena/cliente esperam); os demais em UTF-8
+    const latin = ["pt", "es", "en", "fr", "de", "id"].includes(targetLang)
+    downloadEncoded(outputScript, name, latin ? "windows-1252" : "utf-8")
   }
 
+  const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
+
   return (
-    <div className="space-y-6">
-      <Card className="theme-card">
-        <CardContent className="pt-6">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="file-input">Carregar script:</Label>
-              <Input
-                type="file"
-                id="file-input"
-                accept=".txt,.npc,.conf"
-                onChange={handleFileChange}
-                className="hidden"
-                ref={fileInputRef}
-              />
-              <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="w-full">
-                <Upload className="h-4 w-4 mr-2" /> Selecionar Arquivo
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="sourceLang">Idioma de Entrada</Label>
-                <Select value={sourceLang} onValueChange={setSourceLang}>
-                  <SelectTrigger id="sourceLang">
-                    <SelectValue placeholder="Selecione" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="en">Inglês</SelectItem>
-                    <SelectItem value="pt">Português</SelectItem>
-                    <SelectItem value="ko">Coreano</SelectItem>
-                    <SelectItem value="zh">Chinês</SelectItem>
-                    <SelectItem value="es">Espanhol</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="targetLang">Idioma de Saída</Label>
-                <Select value={targetLang} onValueChange={setTargetLang}>
-                  <SelectTrigger id="targetLang">
-                    <SelectValue placeholder="Selecione" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pt">Português</SelectItem>
-                    <SelectItem value="en">Inglês</SelectItem>
-                    <SelectItem value="es">Espanhol</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card className="theme-card">
-          <CardContent className="pt-6">
-            <Label htmlFor="input-script">Script Original</Label>
-            <Textarea
-              id="input-script"
-              value={inputScript}
-              onChange={(e) => setInputScript(e.target.value)}
-              placeholder="Cole seu script aqui..."
-              className="h-[40vh] font-mono text-sm"
-            />
-          </CardContent>
-        </Card>
-
-        <Card className="theme-card">
-          <CardContent className="pt-6">
-            <div className="flex justify-between items-center">
-              <Label htmlFor="output-script">Script Traduzido</Label>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={copyToClipboard} disabled={!outputScript}>
-                  <Copy className="h-4 w-4 mr-1" /> Copiar
-                </Button>
-                <Button variant="outline" size="sm" onClick={downloadScript} disabled={!outputScript}>
-                  <FileDown className="h-4 w-4 mr-1" /> Baixar
-                </Button>
-              </div>
-            </div>
-            <Textarea
-              id="output-script"
-              value={outputScript}
-              readOnly
-              placeholder="O script traduzido aparecerá aqui..."
-              className="h-[40vh] font-mono text-sm mt-2"
-            />
-          </CardContent>
-        </Card>
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
+        <div className="space-y-2">
+          <Label>Idioma de entrada</Label>
+          <Select value={sourceLang} onValueChange={setSourceLang} disabled={running}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="auto">Detectar automaticamente</SelectItem>
+              {TRANSLATE_LANGUAGES.map((l) => (
+                <SelectItem key={l.value} value={l.value}>
+                  {l.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <ArrowRightLeft className="mx-auto mb-3 hidden h-4 w-4 text-muted-foreground sm:block" />
+        <div className="space-y-2">
+          <Label>Idioma de saída</Label>
+          <Select value={targetLang} onValueChange={setTargetLang} disabled={running}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TRANSLATE_LANGUAGES.map((l) => (
+                <SelectItem key={l.value} value={l.value}>
+                  {l.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      {isTranslating && (
-        <Card className="theme-card">
-          <CardContent className="pt-6">
-            <h3 className="text-lg font-medium mb-4">Progresso da Tradução</h3>
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs">
-                <span>Traduzindo linhas...</span>
-                <span>{progress}%</span>
-              </div>
-              <Progress value={progress} className="h-2" />
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-2">
+          <div className="flex h-9 items-center justify-between">
+            <Label htmlFor="input-script">Script original</Label>
+            <input
+              type="file"
+              accept=".txt,.npc,.conf,.c"
+              onChange={handleFileChange}
+              className="hidden"
+              ref={fileInputRef}
+            />
+            <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={running}>
+              <Upload className="h-4 w-4" /> {fileName || "Abrir arquivo"}
+            </Button>
+          </div>
+          <Textarea
+            id="input-script"
+            value={inputScript}
+            onChange={(e) => {
+              setInputScript(e.target.value)
+              setOutputScript("")
+            }}
+            placeholder={'Cole seu script aqui...\n\nmes "[NPC]";\nmes "Hello, adventurer!";'}
+            className="h-[38vh] font-mono text-xs"
+            spellCheck={false}
+          />
+          <p className="text-xs text-muted-foreground">
+            {textCount} {textCount === 1 ? "texto" : "textos"} de diálogo encontrados. Só falas e opções são traduzidas;
+            nomes de mapa, variáveis, cores (^FF0000) e comandos ficam intactos.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex h-9 items-center justify-between">
+            <Label htmlFor="output-script">Script traduzido</Label>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={copyToClipboard} disabled={!outputScript}>
+                <Copy className="h-4 w-4" /> Copiar
+              </Button>
+              <Button variant="outline" size="sm" onClick={downloadScript} disabled={!outputScript}>
+                <FileDown className="h-4 w-4" /> Baixar
+              </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          <Textarea
+            id="output-script"
+            value={outputScript}
+            readOnly
+            placeholder="O script traduzido aparecerá aqui..."
+            className="h-[38vh] font-mono text-xs"
+            spellCheck={false}
+          />
+        </div>
+      </div>
+
+      {running && (
+        <div className="space-y-2">
+          <Progress value={pct} className="h-2" />
+          <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> {progress.done} de {progress.total} textos ({pct}%)
+          </p>
+        </div>
       )}
 
       <div className="flex justify-center">
-        <Button onClick={translateScript} disabled={isTranslating}>
-          {isTranslating ? (
-            <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Traduzindo...
-            </>
-          ) : (
-            "Traduzir Script"
-          )}
-        </Button>
+        {running ? (
+          <Button variant="destructive" onClick={() => abortRef.current?.abort()}>
+            <Square className="h-4 w-4" /> Cancelar
+          </Button>
+        ) : (
+          <Button onClick={translateScript} disabled={!textCount}>
+            <Languages className="h-4 w-4" /> Traduzir script
+          </Button>
+        )}
       </div>
     </div>
   )

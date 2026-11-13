@@ -8,8 +8,6 @@ export const metadata: Metadata = {
 
 export default function ForgotPasswordPage() {
   return (
-    <main className="min-h-screen theme-gradient flex items-center justify-center px-4 py-12">
-      <ForgotPasswordForm />
-    </main>
+    <ForgotPasswordForm />
   )
 }

@@ -1,5 +1,6 @@
 "use client"
 
+import { encodeCp1252 } from "@/lib/encoding"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,7 +14,8 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 
 type ShopItem = {
   id: string
-  price: number
+  // Texto: assim dá para digitar "-" e apagar o campo sem virar 0 (item grátis)
+  price: number | string
   name: string
 }
 
@@ -54,6 +56,20 @@ export function ShopGenerator() {
       return
     }
 
+    const parsePrice = (p: number | string) => {
+      const n = typeof p === "number" ? p : Number.parseInt(String(p).trim(), 10)
+      return Number.isNaN(n) ? -1 : n
+    }
+
+    if (isCashShop && items.some((item) => parsePrice(item.price) <= 0)) {
+      toast({
+        title: "Erro",
+        description: "Na Cash Shop todo item precisa de um preço em cash maior que zero (-1 deixaria o item de graça).",
+        variant: "destructive",
+      })
+      return
+    }
+
     if (items.some((item) => !item.id)) {
       toast({
         title: "Erro",
@@ -65,13 +81,22 @@ export function ShopGenerator() {
 
     let script = ""
 
+    // Com "formato simples" desligado, inclui um comentário com a lista de itens
+    if (!useSimpleFormat) {
+      script += `// ${shopName}\n`
+      items.forEach((item) => {
+        const p = parsePrice(item.price)
+        script += `//   ${item.id}${item.name ? ` - ${item.name}` : ""}: ${p === -1 ? "preço padrão" : p}\n`
+      })
+    }
+
     // Formato de shop válido do rAthena:
     // map,x,y,dir<TAB>shop<TAB>NomeNPC<TAB>SPRITE,id:preco,...
     script += `${npcLocation}\t${isCashShop ? "cashshop" : "shop"}\t${npcName}\t${npcSprite},`
 
     // Adiciona os itens
     items.forEach((item, index) => {
-      const price = Number.isNaN(item.price) ? 0 : item.price
+      const price = parsePrice(item.price)
       script += `${item.id}:${price}`
       if (index < items.length - 1) {
         script += ","
@@ -97,7 +122,7 @@ export function ShopGenerator() {
 
   const downloadScript = () => {
     const element = document.createElement("a")
-    const file = new Blob([generatedScript], { type: "text/plain" })
+    const file = new Blob([encodeCp1252(generatedScript).bytes], { type: "text/plain;charset=windows-1252" }) // ANSI: o rAthena/cliente não entendem acentos em UTF-8
     element.href = URL.createObjectURL(file)
     element.download = `${shopName.replace(/\s+/g, "_")}_script.txt`
     document.body.appendChild(element)
@@ -211,7 +236,7 @@ export function ShopGenerator() {
 
           <div className="flex items-center space-x-2">
             <Switch id="simple-format" checked={useSimpleFormat} onCheckedChange={setUseSimpleFormat} />
-            <Label htmlFor="simple-format">Usar formato simples</Label>
+            <Label htmlFor="simple-format">Formato simples (sem comentário com a lista de itens)</Label>
           </div>
         </div>
       </TabsContent>
@@ -243,12 +268,11 @@ export function ShopGenerator() {
                     <div>
                       <Label className="text-xs mb-1 block">Preço (-1 = padrão)</Label>
                       <Input
-                        type="number"
+                        type="text"
+                        inputMode="numeric"
                         value={item.price}
-                        onChange={(e) => {
-                          const parsed = Number.parseInt(e.target.value)
-                          updateItem(index, "price", Number.isNaN(parsed) ? 0 : parsed)
-                        }}
+                        onChange={(e) => updateItem(index, "price", e.target.value)}
+                        placeholder="-1"
                         className="h-8"
                       />
                     </div>

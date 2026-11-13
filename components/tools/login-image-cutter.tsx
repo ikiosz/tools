@@ -208,8 +208,10 @@ export function LoginImageCutter() {
       image.crossOrigin = "anonymous"
       image.src = previewUrl as string
 
-      await new Promise((resolve) => {
+      // Sem onerror o botão ficava em "Processando..." para sempre se a imagem não abrisse
+      await new Promise((resolve, reject) => {
         image.onload = resolve
+        image.onerror = () => reject(new Error("Não foi possível abrir a imagem"))
       })
 
       const canvas = canvasRef.current
@@ -218,16 +220,18 @@ export function LoginImageCutter() {
         throw new Error("Não foi possível obter o contexto do canvas")
       }
 
-      // Definir dimensões do canvas para corresponder à imagem
-      canvas.width = image.width
-      canvas.height = image.height
+      // O cliente espera 12 peças de 256x256 (tela de 1024x768). Antes a imagem
+      // era cortada no tamanho original, então qualquer imagem que não fosse
+      // exatamente 1024x768 gerava peças do tamanho errado.
+      const TARGET_W = 1024
+      const TARGET_H = 768
+      canvas.width = TARGET_W
+      canvas.height = TARGET_H
+      ctx.imageSmoothingQuality = "high"
+      ctx.drawImage(image, 0, 0, TARGET_W, TARGET_H)
 
-      // Desenhar a imagem no canvas
-      ctx.drawImage(image, 0, 0)
-
-      // Calcular dimensões de cada parte
-      const partWidth = Math.floor(image.width / 4)
-      const partHeight = Math.floor(image.height / 3)
+      const partWidth = TARGET_W / 4
+      const partHeight = TARGET_H / 3
 
       // Criar um zip para armazenar as imagens
       const zip = new JSZip()
@@ -244,7 +248,7 @@ export function LoginImageCutter() {
 
           if (partCtx) {
             // Desenhar a parte da imagem no novo canvas
-            partCtx.drawImage(image, x * partWidth, y * partHeight, partWidth, partHeight, 0, 0, partWidth, partHeight)
+            partCtx.drawImage(canvas, x * partWidth, y * partHeight, partWidth, partHeight, 0, 0, partWidth, partHeight)
 
             // Nome do arquivo
             const fileName = fileNames[fileIndex] + ".bmp"
@@ -312,13 +316,13 @@ export function LoginImageCutter() {
       <div className="space-y-4">
         <div className="bg-slate-800 border border-slate-700 rounded-md p-4">
           <h3 className="text-lg font-medium mb-2">Instruções</h3>
-          <ul className="list-disc pl-5 space-y-1 text-gray-300">
+          <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
             <li>Selecione uma imagem de login (qualquer formato de imagem)</li>
             <li>A imagem será recortada em 12 partes iguais</li>
             <li>Os arquivos serão salvos em formato BMP de 24 bits</li>
             <li>Os arquivos serão nomeados conforme o padrão do cliente Ragnarok</li>
             <li>Você receberá um arquivo ZIP com todas as partes</li>
-            <li>Coloque os arquivos na pasta "data" do seu cliente</li>
+            <li>Coloque os arquivos em <code>data\texture\유저인터페이스\</code> do seu cliente (ou na GRF). Se a imagem não for 1024x768, ela é redimensionada automaticamente.</li>
           </ul>
         </div>
 

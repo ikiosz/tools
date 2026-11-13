@@ -85,16 +85,16 @@ export function BarterShopGenerator() {
   const addRequiredItem = (itemIndex: number) => {
     try {
       setItems((prevItems) => {
+        // Sem mutar o estado anterior (com StrictMode o push duplicava a linha)
         const newItems = [...prevItems]
         const item = newItems[itemIndex]
         const newReqIndex =
           item.requiredItems.length > 0 ? Math.max(...item.requiredItems.map((req) => req.index)) + 1 : 0
 
-        item.requiredItems.push({
-          index: newReqIndex,
-          name: "",
-          amount: 1,
-        })
+        newItems[itemIndex] = {
+          ...item,
+          requiredItems: [...item.requiredItems, { index: newReqIndex, name: "", amount: 1 }],
+        }
 
         return newItems
       })
@@ -130,9 +130,9 @@ export function BarterShopGenerator() {
       setItems((prevItems) => {
         const newItems = [...prevItems]
         const item = newItems[itemIndex]
-        item.requiredItems[reqIndex] = {
-          ...item.requiredItems[reqIndex],
-          [field]: value,
+        newItems[itemIndex] = {
+          ...item,
+          requiredItems: item.requiredItems.map((req, i) => (i === reqIndex ? { ...req, [field]: value } : req)),
         }
 
         return newItems

@@ -5,8 +5,8 @@ import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Shield, Clock, MapPin, Globe, Smartphone, Monitor, Crown, Star } from "lucide-react"
-import { useTheme } from "next-themes"
-import { Footer } from "@/components/footer"
+import { PageHeader } from "@/components/page-header"
+import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -20,7 +20,6 @@ interface LoginHistoryItem {
 
 export default function ProfilePage() {
   const { data: session, status } = useSession()
-  const { theme } = useTheme()
   const [loginHistory, setLoginHistory] = useState<LoginHistoryItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
@@ -83,43 +82,51 @@ export default function ProfilePage() {
     }
   }
 
-  if (status === "loading") {
+  // Sem sessão: manda para o login (antes mostrava "Perfil de undefined")
+  useEffect(() => {
+    if (status === "unauthenticated") router.push("/auth/login")
+  }, [status, router])
+
+  if (status !== "authenticated") {
     return (
-      <main className="min-h-screen theme-gradient">
-        <div className="container mx-auto px-4 py-16 flex justify-center items-center">
-          <div className="w-8 h-8 border-4 border-t-blue-500 border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
-        </div>
-        <Footer />
+      <main className="container flex justify-center py-24">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </main>
     )
   }
 
+  const lastAccess = loginHistory[0]?.login_date ? new Date(loginHistory[0].login_date) : new Date()
+
   return (
-    <main className="min-h-screen theme-gradient">
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-          <div>
-            <h1 className="text-3xl font-bold">Perfil de {session?.user?.name}</h1>
-            <div className="text-muted-foreground">
+    <main className="container">
+      <div>
+        <PageHeader
+          eyebrow="Minha conta"
+          icon={<Shield />}
+          title={session?.user?.name}
+          description={
+            <span className="flex flex-wrap items-center gap-2">
               {session?.user?.email}
               {session?.user?.is_premium && (
-                <Badge className="ml-2 bg-gradient-to-r from-amber-500 to-yellow-300 text-black">
-                  <Crown className="h-3 w-3 mr-1" /> Premium
+                <Badge className="border-none bg-gradient-to-r from-amber-500 to-yellow-300 text-black">
+                  <Crown className="mr-1 h-3 w-3" /> Premium
                 </Badge>
               )}
-            </div>
-          </div>
-          {!session?.user?.is_premium && (
-            <Button onClick={() => router.push("/plans")}>
-              <Star className="h-4 w-4 mr-2" /> Fazer Upgrade
-            </Button>
-          )}
-        </div>
+            </span>
+          }
+          actions={
+            !session?.user?.is_premium && (
+              <Button onClick={() => router.push("/plans")}>
+                <Star className="h-4 w-4" /> Seja apoiador
+              </Button>
+            )
+          }
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card>
+          <Card className="bg-card/70">
             <CardHeader>
-              <CardTitle>Informações da Conta</CardTitle>
+              <CardTitle className="text-lg">Informações da Conta</CardTitle>
               <CardDescription>Detalhes sobre sua conta</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -147,9 +154,9 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-card/70">
             <CardHeader>
-              <CardTitle>Segurança da Conta</CardTitle>
+              <CardTitle className="text-lg">Segurança da Conta</CardTitle>
               <CardDescription>Informações de acesso e segurança</CardDescription>
             </CardHeader>
             <CardContent>
@@ -157,7 +164,7 @@ export default function ProfilePage() {
                 <div>
                   <span className="text-sm font-medium">Último Acesso:</span>
                   <p className="flex items-center gap-1">
-                    <Clock className="h-4 w-4" /> {new Date().toLocaleDateString()}
+                    <Clock className="h-4 w-4" /> {lastAccess.toLocaleString("pt-BR")}
                   </p>
                 </div>
 
@@ -165,7 +172,7 @@ export default function ProfilePage() {
                   <span className="text-sm font-medium">Últimos IPs de Conexão:</span>
                   {isLoading ? (
                     <div className="flex justify-center py-4">
-                      <div className="w-6 h-6 border-2 border-t-blue-500 border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
+                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                     </div>
                   ) : loginHistory.length > 0 ? (
                     <div className="mt-2 space-y-3">
@@ -174,8 +181,8 @@ export default function ProfilePage() {
                           key={index}
                           className={`p-3 rounded-md ${
                             index === 0
-                              ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/50"
-                              : "bg-gray-50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800"
+                              ? "border border-primary/30 bg-primary/5"
+                              : "border bg-muted/40"
                           }`}
                         >
                           <TooltipProvider>
@@ -219,7 +226,7 @@ export default function ProfilePage() {
                   )}
                 </div>
 
-                <Button variant="outline" className="w-full" onClick={() => router.push("/settings/security")}>
+                <Button variant="outline" className="w-full" onClick={() => router.push("/settings")}>
                   <Shield className="h-4 w-4 mr-2" /> Configurações de Segurança
                 </Button>
               </div>
@@ -227,7 +234,6 @@ export default function ProfilePage() {
           </Card>
         </div>
       </div>
-      <Footer />
     </main>
   )
 }

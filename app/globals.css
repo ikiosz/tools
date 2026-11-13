@@ -4,79 +4,96 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 220 23% 98%;
+    --foreground: 224 32% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 224 32% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 224 32% 11%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 221 83% 53%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 220 16% 94%;
+    --secondary-foreground: 224 32% 14%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 220 16% 95%;
+    --muted-foreground: 220 9% 42%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 220 18% 93%;
+    --accent-foreground: 224 32% 11%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 220 14% 89%;
+    --input: 220 14% 86%;
+    --ring: 221 83% 53%;
 
-    --radius: 0.5rem;
+    --brand-from: 221 83% 53%;
+    --brand-to: 262 83% 58%;
 
-    /* Tema claro */
-    --bg-gradient-from: #f8fafc;
-    --bg-gradient-to: #e2e8f0;
-    --card-bg: rgba(255, 255, 255, 0.9);
-    --card-border: #e2e8f0;
-    --card-hover-border: #cbd5e1;
+    --radius: 0.75rem;
+
+    --chart-1: 221 83% 53%;
+    --chart-2: 262 83% 58%;
+    --chart-3: 160 84% 39%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 340 82% 52%;
+
+    /* Compat: variáveis antigas usadas em componentes existentes */
+    --bg-gradient-from: hsl(var(--background));
+    --bg-gradient-to: hsl(var(--background));
+    --card-bg: hsl(var(--card));
+    --card-border: hsl(var(--border));
+    --card-hover-border: hsl(220 14% 78%);
+
+    --glow: 221 83% 53% / 0.10;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 228 26% 6%;
+    --foreground: 220 20% 96%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 227 22% 9%;
+    --card-foreground: 220 20% 96%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 227 22% 9%;
+    --popover-foreground: 220 20% 96%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 217 91% 62%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 226 18% 14%;
+    --secondary-foreground: 220 20% 96%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 226 18% 13%;
+    --muted-foreground: 220 12% 64%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 226 18% 15%;
+    --accent-foreground: 220 20% 96%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    --border: 226 16% 17%;
+    --input: 226 16% 20%;
+    --ring: 217 91% 62%;
 
-    /* Tema escuro */
-    --bg-gradient-from: #020617;
-    --bg-gradient-to: #0f172a;
-    --card-bg: rgba(15, 23, 42, 0.6);
-    --card-border: #1e293b;
-    --card-hover-border: #334155;
+    --brand-from: 217 91% 62%;
+    --brand-to: 262 83% 68%;
+
+    --chart-1: 217 91% 62%;
+    --chart-2: 262 83% 68%;
+    --chart-3: 160 70% 45%;
+    --chart-4: 38 92% 55%;
+    --chart-5: 340 82% 62%;
+
+    --card-hover-border: hsl(226 16% 28%);
+
+    --glow: 217 91% 62% / 0.16;
   }
 }
 
@@ -84,48 +101,107 @@
   * {
     @apply border-border;
   }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.25);
   }
 }
 
-/* Aplicar estilos baseados no tema */
-.theme-gradient {
-  @apply bg-gradient-to-b;
-  background-color: var(--bg-gradient-from);
-  background-image: linear-gradient(to bottom, var(--bg-gradient-from), var(--bg-gradient-to));
-}
+@layer components {
+  /* Fundo decorativo global (glow + grade sutil) */
+  .app-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    pointer-events: none;
+    background:
+      radial-gradient(60rem 30rem at 50% -10%, hsl(var(--glow)), transparent 70%),
+      radial-gradient(40rem 24rem at 100% 0%, hsl(var(--brand-to) / 0.06), transparent 70%);
+  }
+  .app-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(hsl(var(--foreground) / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--foreground) / 0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 50% at 50% 0%, #000 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 50% at 50% 0%, #000 30%, transparent 75%);
+  }
 
-/* Estilos específicos para páginas */
-.page-container {
-  @apply container mx-auto px-4 py-8;
-}
+  .text-gradient {
+    background-image: linear-gradient(100deg, hsl(var(--brand-from)), hsl(var(--brand-to)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 
-.page-title {
-  @apply text-4xl font-bold text-center dark:text-white text-slate-900 mb-8;
-}
+  .bg-brand {
+    background-image: linear-gradient(135deg, hsl(var(--brand-from)), hsl(var(--brand-to)));
+  }
 
-.section-title {
-  @apply text-2xl font-bold dark:text-white text-slate-900 mb-4;
-}
+  /* Compat: classes antigas usadas pelas páginas/ferramentas */
+  .theme-gradient {
+    background: transparent;
+  }
 
-.section-text {
-  @apply dark:text-gray-300 text-slate-700 mb-6;
-}
+  .theme-card {
+    background-color: hsl(var(--card));
+    border-color: hsl(var(--border));
+  }
 
-.theme-card {
-  background-color: var(--card-bg);
-  border-color: var(--card-border);
-}
+  .theme-card:hover {
+    border-color: var(--card-hover-border);
+  }
 
-.theme-card:hover {
-  border-color: var(--card-hover-border);
+  .page-container {
+    @apply container py-10;
+  }
+
+  .page-title {
+    @apply text-3xl md:text-4xl font-bold tracking-tight mb-8;
+  }
+
+  .section-title {
+    @apply text-xl font-semibold mb-3;
+  }
+
+  .section-text {
+    @apply text-muted-foreground leading-relaxed mb-6;
+  }
+
+  /* Texto longo (termos, privacidade) */
+  .prose-legal h2 {
+    @apply font-sans text-lg font-semibold tracking-normal text-foreground mb-2;
+  }
+  .prose-legal p,
+  .prose-legal li {
+    @apply text-muted-foreground;
+  }
+  .prose-legal strong {
+    @apply text-foreground font-semibold;
+  }
+  .prose-legal a {
+    @apply text-primary underline-offset-4 hover:underline;
+  }
 }
 
 /* Scrollbar fina e temática para o corpo rolável dos modais */
 .dialog-scroll {
   scrollbar-width: thin;
-  scrollbar-color: var(--card-hover-border, hsl(var(--border))) transparent;
+  scrollbar-color: var(--card-hover-border) transparent;
 }
 .dialog-scroll::-webkit-scrollbar {
   width: 8px;
@@ -134,7 +210,7 @@
   background: transparent;
 }
 .dialog-scroll::-webkit-scrollbar-thumb {
-  background-color: var(--card-hover-border, hsl(var(--border)));
+  background-color: var(--card-hover-border);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
@@ -144,19 +220,25 @@
   background-clip: content-box;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Ensure ScrollArea works properly */
 .scrollarea-viewport {
   height: 100% !important;
 }
 
-/* Fix for tabs content */
+/* Painéis de abas ocupam a altura disponível (usado pelos editores) */
 [role="tabpanel"] {
   height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-/* Ensure proper height for scroll containers */
 .scroll-container {
   height: 100%;
   overflow: hidden;
@@ -170,65 +252,14 @@
   padding-right: 0.5rem;
 }
 
-/* Fix for modals and dialogs */
 .modal-content {
   max-height: 80vh;
   overflow-y: auto;
 }
 
-/* Ensure buttons are clickable */
-button:not(:disabled) {
-  pointer-events: auto !important;
-}
-
-/* Fix for pre tags */
 pre {
   white-space: pre-wrap;
   word-break: break-word;
   overflow-x: auto;
   max-width: 100%;
-}
-
-/* Navbar styles */
-.navbar-dark {
-  background-color: #0f172a;
-  border-bottom: 1px solid #1e293b;
-}
-
-.navbar-button {
-  background-color: #1e293b;
-  border-color: #334155;
-  color: white;
-}
-
-.navbar-button:hover {
-  background-color: #334155;
-}
-
-.navbar-primary-button {
-  background-color: #2563eb;
-  color: white;
-}
-
-.navbar-primary-button:hover {
-  background-color: #1d4ed8;
-}
-
-.navbar-link {
-  color: #cbd5e1;
-  transition: color 0.2s;
-}
-
-.navbar-link:hover,
-.navbar-link.active {
-  color: white;
-}
-
-.navbar-dropdown {
-  background-color: #0f172a;
-  border-color: #1e293b;
-}
-
-.navbar-dropdown-item:hover {
-  background-color: #1e293b;
 }
